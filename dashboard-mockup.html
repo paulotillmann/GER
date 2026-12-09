@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Estúdio — Mockup Brasa Design System</title>
+  <!-- Google Fonts drop-in matching Politicômetro 4-role typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Workspace Skill Tokens -->
+  <link rel="stylesheet" href="./.agents/skills/brasa-design-system/resources/tokens.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .font-display { font-family: var(--f-display); letter-spacing: var(--tracking-display); }
+    .font-num { font-family: var(--f-numeros); font-weight: 800; line-height: 0.86; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+    .font-mono-meta { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+    .bento-card { background: var(--surface-card); border: 1px solid rgba(30, 74, 61, 0.08); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+    .pill-shadow { box-shadow: var(--shadow-pill); }
+    .dock-shadow { box-shadow: var(--shadow-dock); }
+    .btn-primary { background: var(--accent-primary); color: var(--ink-on-accent); border-radius: var(--radius-pill); font-weight: 700; font-size: 14px; transition: background 150ms ease; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-pine { background: var(--brasa-verde-pinho); color: var(--ink-on-dark); border-radius: var(--radius-pill); font-weight: 700; font-size: 14px; transition: background 150ms ease; }
+    .btn-pine:hover { background: var(--pine-dark); }
+    .btn-outline { background: var(--surface-card-pure); color: var(--ink-primary); border: 1px solid rgba(30, 74, 61, 0.18); border-radius: var(--radius-pill); font-weight: 600; font-size: 14px; transition: background 150ms ease; }
+    .btn-outline:hover { background: var(--surface-subtle); }
+    .chip-btn { border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; border: 1px solid var(--border-subtle); background: var(--surface-card-pure); color: var(--ink-primary); transition: all 140ms ease; }
+    .chip-btn[aria-pressed="true"] { background: var(--brasa-verde-pinho); color: var(--ink-on-dark); border-color: var(--brasa-verde-pinho); }
+    .rbtn { width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--surface-card-pure); border: 1px solid rgba(30, 74, 61, 0.1); color: var(--ink-primary); display: inline-flex; align-items: center; justify-content: center; transition: background 140ms ease; }
+    .rbtn:hover { background: var(--surface-subtle); }
+    .switch-track { width: 44px; height: 24px; border-radius: var(--radius-pill); background: #D4CBBF; position: relative; transition: background 180ms ease; cursor: pointer; }
+    .switch-track[aria-checked="true"] { background: var(--accent-primary); }
+    .switch-thumb { width: 18px; height: 18px; border-radius: var(--radius-pill); background: #FFFFFF; position: absolute; top: 3px; left: 3px; transition: transform 180ms ease; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .switch-track[aria-checked="true"] .switch-thumb { transform: translateX(20px); }
+    dialog::backdrop { background: rgba(22, 55, 45, 0.42); backdrop-filter: blur(3px); }
+  </style>
+</head>
+<body class="pb-20 md:pb-10">
+
+  <header class="sticky top-0 z-30 px-4 md:px-6 pt-3 pb-2" style="background: rgba(239, 232, 220, 0.88); backdrop-filter: blur(10px);">
+    <div class="max-w-[1220px] mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button class="rbtn pill-shadow cursor-pointer" title="Filtrar projetos" aria-label="Filtrar projetos">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round"/></svg>
+        </button>
+        <button class="rbtn pill-shadow cursor-pointer hidden sm:inline-flex" title="Agenda de hoje" aria-label="Agenda de hoje">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/></svg>
+        </button>
+        <span class="md:hidden font-display font-extrabold text-base tracking-tight">brasa</span>
+      </div>
+
+      <nav aria-label="Main" class="hidden md:flex items-center gap-2">
+        <a href="#inicio" class="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold pill-shadow" style="background: var(--brasa-verde-pinho); color: var(--brasa-areia-fina);">Início</a>
+        <a href="#projetos" class="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold pill-shadow bg-white hover:bg-[#E6DDD0]">Projetos</a>
+        <a href="#financeiro" class="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold pill-shadow bg-white hover:bg-[#E6DDD0]">Financeiro</a>
+        <a href="#ajustes" class="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold pill-shadow bg-white hover:bg-[#E6DDD0]">Ajustes</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="open-search" class="h-10 px-3 rounded-full bg-white pill-shadow border border-[#1E4A3D]/10 inline-flex items-center gap-2 text-xs font-medium cursor-pointer hover:bg-[#E6DDD0]">
+          <span>🔍</span><span class="hidden sm:inline font-mono-meta text-xs opacity-75">⌘K</span>
+        </button>
+        <button class="rbtn pill-shadow relative cursor-pointer" title="Mensagens">✉<span class="w-2.5 h-2.5 rounded-full absolute top-1.5 right-1.5 ring-2 ring-white" style="background: var(--accent-primary);"></span></button>
+        <button class="rbtn pill-shadow relative cursor-pointer" title="Notificações">🔔<span class="w-2.5 h-2.5 rounded-full absolute top-1.5 right-1.5 ring-2 ring-white" style="background: var(--accent-primary);"></span></button>
+        <div class="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#EFE8DC] ring-2 cursor-pointer" style="background: var(--brasa-verde-pinho); --tw-ring-color: var(--accent-primary);">NL</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-[1220px] mx-auto px-4 md:px-6 pt-3 flex items-start gap-5">
+    <aside aria-label="Tools" class="hidden lg:flex flex-col items-center gap-2 p-2 rounded-full sticky top-24 dock-shadow shrink-0" style="background: var(--brasa-verde-pinho);">
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-white cursor-pointer" style="background: var(--accent-primary);" title="Início">⌂</button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 relative cursor-pointer" title="Mensagens">✉<span class="w-2 h-2 rounded-full absolute top-2 right-2" style="background: var(--accent-primary);"></span></button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 cursor-pointer" title="Calendário">▦</button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 cursor-pointer" title="Arquivos">▤</button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 cursor-pointer" title="Salvos">⚑</button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 cursor-pointer" title="Locais">◉</button>
+      <button class="w-10 h-10 rounded-full flex items-center justify-center text-[#EFE8DC]/80 hover:bg-white/10 cursor-pointer" title="Favoritos">♡</button>
+    </aside>
+
+    <main class="flex-1 min-w-0 space-y-5">
+      <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow mb-1">SEXTA, 4 DE DEZEMBRO · PAINEL OPERACIONAL</p>
+          <h1 class="font-display font-extrabold text-[28px] sm:text-[34px] leading-[1.1] text-[#1E4A3D]">Painel do Estúdio</h1>
+          <p class="text-sm mt-1" style="color: var(--ink-secondary);"><span class="font-semibold">8 projetos</span> em andamento · <span class="font-semibold">R$ 42.650</span> aguardando pagamento</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button class="h-9 px-3.5 rounded-full bg-white border border-[#1E4A3D]/15 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><span class="w-2 h-2 rounded-full bg-[#2A6B56]"></span>Disponível ▾</button>
+          <button class="btn-outline h-10 px-4 inline-flex items-center gap-2 cursor-pointer">↓ Exportar</button>
+          <button id="open-new-modal" class="btn-primary h-10 px-5 inline-flex items-center gap-2 cursor-pointer">+ Novo projeto</button>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-[18px] p-4 border border-[#1E4A3D]/8 flex flex-col justify-between gap-2" style="background: var(--tile-mint);">
+          <div class="flex items-center justify-between"><span class="eyebrow">RECEBIDO NO MÊS</span><span class="font-mono-meta text-xs px-2 py-0.5 rounded-full bg-white/80">+18%</span></div>
+          <div class="font-num text-[38px] sm:text-[44px] pt-1">R$ 138.400</div>
+          <div class="text-xs" style="color: var(--ink-secondary);">14 faturas liquidadas</div>
+        </div>
+        <div class="rounded-[18px] p-4 border border-[#F07A2E]/25 flex flex-col justify-between gap-2" style="background: var(--tile-peach);">
+          <div class="flex items-center justify-between"><span class="eyebrow">AGUARDANDO</span><span class="text-xs px-2 py-0.5 rounded-full font-bold text-white" style="background: var(--accent-primary);">2 vencem</span></div>
+          <div class="font-num text-[38px] sm:text-[44px] pt-1">R$ 42.650</div>
+          <div class="text-xs" style="color: var(--ink-secondary);">3 enviadas · 2 em atraso</div>
+        </div>
+        <div class="rounded-[18px] p-4 border border-[#1E4A3D]/8 flex flex-col justify-between gap-2" style="background: var(--tile-butter);">
+          <div class="flex items-center justify-between"><span class="eyebrow">EM ANDAMENTO</span><span class="font-mono-meta text-xs px-2 py-0.5 rounded-full bg-white/80">Q4</span></div>
+          <div class="font-num text-[38px] sm:text-[44px] pt-1">8</div>
+          <div class="text-xs" style="color: var(--ink-secondary);">3 entregas nesta semana</div>
+        </div>
+        <div class="rounded-[18px] p-4 border border-[#1E4A3D]/8 flex flex-col justify-between gap-2" style="background: var(--tile-sand);">
+          <div class="flex items-center justify-between"><span class="eyebrow">NO PRAZO</span><span class="font-mono-meta text-xs px-2 py-0.5 rounded-full bg-white/80">META 90%</span></div>
+          <div class="font-num text-[38px] sm:text-[44px] pt-1">94%</div>
+          <div class="text-xs" style="color: var(--ink-secondary);">Taxa média do trimestre</div>
+        </div>
+      </section>
+
+      <section class="bento-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button class="btn-pine h-10 px-4 inline-flex items-center gap-2 cursor-pointer">Projetos ativos ▾</button>
+            <div class="flex items-center gap-1.5">
+              <button class="chip-btn px-3 py-1.5 cursor-pointer" data-filter="all" aria-pressed="true">Todos 6</button>
+              <button class="chip-btn px-3 py-1.5 cursor-pointer" data-filter="build" aria-pressed="false">Execução 3</button>
+              <button class="chip-btn px-3 py-1.5 cursor-pointer" data-filter="handover" aria-pressed="false">Entrega 2</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="open-new-modal-2" class="rbtn cursor-pointer">+</button>
+            <button class="rbtn cursor-pointer">♡</button>
+          </div>
+        </div>
+        <div id="project-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <div class="flex items-center justify-between pt-1">
+          <button class="text-sm font-semibold cursor-pointer hover:underline" style="color: var(--accent-hover);">Ver todos os 8 no quadro Kanban →</button>
+          <span class="font-mono-meta text-xs" style="color: var(--ink-muted);">REGRA 60/30/10 · ATUALIZADO 09:17</span>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 rounded-[24px] p-5 flex flex-col justify-between gap-5" style="background: var(--brasa-verde-pinho); color: var(--brasa-areia-fina);">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full flex items-center justify-center ring-2" style="background: #275B4B; --tw-ring-color: var(--accent-primary);">▲</div>
+              <div>
+                <div class="font-display font-extrabold text-xl leading-tight">brasa</div>
+                <div class="text-xs opacity-75 uppercase tracking-wider mt-0.5">Estúdio & Gestão</div>
+              </div>
+            </div>
+            <span class="font-mono-meta text-xs px-2.5 py-1 rounded-full bg-white/10">30% PINHO</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer">✉</button>
+            <button class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 cursor-pointer">☎</button>
+            <button class="w-10 h-10 rounded-full text-white cursor-pointer" style="background: var(--accent-primary);">💬</button>
+            <span class="ml-auto px-2.5 py-1 rounded-full text-xs font-semibold text-white" style="background: var(--accent-primary);">3 reuniões</span>
+          </div>
+          <div class="space-y-2.5 pt-2 border-t border-white/15">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider opacity-80">OCUPAÇÃO DA SEMANA</span>
+              <span class="font-mono-meta text-xs px-2 py-0.5 rounded-full font-bold text-white" style="background: var(--accent-primary);">PICO SÁB</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 items-end h-24 pt-2">
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/25" style="height:45%"></div><span class="font-mono-meta text-xs opacity-75">S</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/45" style="height:62%"></div><span class="font-mono-meta text-xs opacity-75">T</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/55" style="height:75%"></div><span class="font-mono-meta text-xs opacity-75">Q</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/45" style="height:58%"></div><span class="font-mono-meta text-xs opacity-75">Q</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/75" style="height:82%"></div><span class="font-mono-meta text-xs opacity-75">S</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full" style="height:100%;background:var(--accent-primary)"></div><span class="font-mono-meta text-xs font-bold" style="color:var(--accent-primary)">S</span></div>
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-full bg-[#EFE8DC]/30" style="height:38%"></div><span class="font-mono-meta text-xs opacity-75">D</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bento-card p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div><h2 class="font-display font-bold text-lg">Dezembro 2026</h2><p class="text-xs" style="color: var(--ink-muted);">7 agendamentos nos próximos 7 dias</p></div>
+            <div class="flex items-center gap-1.5">
+              <button class="rbtn !w-9 !h-9 cursor-pointer">‹</button>
+              <button class="btn-outline h-9 px-3 text-xs cursor-pointer">Hoje</button>
+              <button class="rbtn !w-9 !h-9 cursor-pointer">›</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-2 text-center">
+            <div class="font-mono-meta text-xs opacity-60 pb-1">Seg</div><div class="font-mono-meta text-xs opacity-60 pb-1">Ter</div><div class="font-mono-meta text-xs opacity-60 pb-1">Qua</div><div class="font-mono-meta text-xs opacity-60 pb-1">Qui</div><div class="font-mono-meta text-xs opacity-60 pb-1">Sex</div><div class="font-mono-meta text-xs opacity-60 pb-1">Sáb</div><div class="font-mono-meta text-xs opacity-60 pb-1">Dom</div>
+            <div id="calendar-cells" class="contents"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[#1E4A3D]/10 text-xs" style="color: var(--ink-secondary);">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent-primary);"></span>Entrega / Destaque</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--brasa-verde-pinho);"></span>Dia lotado</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#DCEBE4]"></span>Visita técnica</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bento-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2"><h2 class="font-display font-bold text-lg">Caixa de Entrada</h2><span class="font-num text-sm px-2.5 py-1 rounded-full text-white" style="background: var(--accent-primary);">2</span></div>
+            <button class="rbtn !w-9 !h-9 cursor-pointer">✎</button>
+          </div>
+          <div class="space-y-2">
+            <div class="rounded-[16px] p-3.5 flex items-center justify-between gap-3" style="background: var(--brasa-verde-pinho); color: var(--brasa-areia-fina);">
+              <div class="min-w-0"><div class="text-sm font-semibold flex items-center gap-2">Clara Mendes <span class="w-2 h-2 rounded-full" style="background: var(--accent-primary);"></span></div><div class="text-xs opacity-80 truncate">Aprovamos o orçamento da Cabana Mirante!</div></div>
+              <span class="font-mono-meta text-xs opacity-75">09:17</span>
+            </div>
+            <div class="rounded-[14px] p-3 flex items-center justify-between gap-3 hover:bg-[#E6DDD0]/60">
+              <div class="min-w-0"><div class="text-sm font-semibold flex items-center gap-2">Henrique Rocha <span class="w-2 h-2 rounded-full" style="background: var(--accent-primary);"></span></div><div class="text-xs truncate" style="color: var(--ink-secondary);">Planta revisada enviada para validação.</div></div>
+              <span class="font-mono-meta text-xs" style="color: var(--ink-muted);">08:42</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bento-card p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between"><h2 class="font-display font-bold text-lg">Controles & Detalhes do Sistema</h2><span class="font-mono-meta text-xs px-2.5 py-1 rounded-full" style="background: var(--surface-subtle);">BRASA v1.0</span></div>
+          <div class="divide-y divide-[#1E4A3D]/10">
+            <div class="py-2.5 flex items-center justify-between gap-3">
+              <div><div class="text-sm font-semibold">Alertas de vencimento automático</div><div class="text-xs" style="color: var(--ink-muted);">Destaque em Abóbora Viva 48h antes</div></div>
+              <button role="switch" aria-checked="true" class="switch-track shrink-0" onclick="toggleSwitch(this)"><span class="switch-thumb"></span></button>
+            </div>
+            <div class="py-2.5 flex items-center justify-between gap-3">
+              <div><div class="text-sm font-semibold">Métricas condensadas (tabular-nums)</div><div class="text-xs" style="color: var(--ink-muted);">Hierarquia numérica Politicômetro</div></div>
+              <button role="switch" aria-checked="true" class="switch-track shrink-0" onclick="toggleSwitch(this)"><span class="switch-thumb"></span></button>
+            </div>
+          </div>
+          <div class="rounded-[14px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-meta" style="background: var(--surface-subtle); color: var(--ink-secondary);">
+            <span>PALETA: #EFE8DC · #1E4A3D · #F07A2E</span>
+            <span>FONTES: PLUS JAKARTA · INTER · BARLOW CONDENSED · IBM PLEX MONO</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="new-modal" class="rounded-[24px] p-0 w-[92%] max-w-md border border-[#1E4A3D]/15 shadow-2xl" style="background: var(--surface-card); color: var(--ink-primary);">
+    <div class="p-6 space-y-4">
+      <div class="flex items-start justify-between"><div><p class="eyebrow">NOVO REGISTRO</p><h3 class="font-display font-extrabold text-xl mt-0.5">Criar novo projeto</h3></div><button id="close-new-modal" class="rbtn !w-8 !h-8 cursor-pointer">✕</button></div>
+      <div class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Nome do projeto</label><input type="text" placeholder="Ex.: Cabana Araucária" class="w-full h-10 px-3.5 rounded-full text-sm border border-[#1E4A3D]/15" style="background: var(--surface-subtle);" /></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancel-new-modal" class="px-4 h-10 rounded-full text-sm font-semibold hover:bg-[#E6DDD0] cursor-pointer">Cancelar</button>
+        <button id="save-new-modal" class="btn-primary h-10 px-5 cursor-pointer">+ Adicionar projeto</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="search-modal" class="rounded-[24px] p-0 w-[92%] max-w-lg border border-[#1E4A3D]/15 shadow-2xl" style="background: var(--surface-card); color: var(--ink-primary);">
+    <div class="p-4 border-b border-[#1E4A3D]/10 flex items-center gap-3"><span>🔍</span><input type="text" placeholder="Buscar projetos, faturas ou pessoas..." class="flex-1 bg-transparent text-sm outline-none" /><kbd class="font-mono-meta text-xs px-2 py-0.5 rounded border border-[#1E4A3D]/20 bg-white">ESC</kbd></div>
+    <div class="p-3 space-y-2 text-sm">
+      <div class="eyebrow px-2 pt-1">IR PARA</div>
+      <div class="px-3 py-2 rounded-xl flex items-center justify-between" style="background: var(--brasa-verde-pinho); color: var(--brasa-areia-fina);"><span class="font-semibold">Quadro de Projetos (Kanban)</span><span class="font-mono-meta text-xs opacity-80">G depois P</span></div>
+    </div>
+  </dialog>
+
+  <script>
+    const PROJECTS = [
+      { title: 'Cabana Mirante', stage: 'Entrega', cat: 'handover', pct: 90, date: '24 AGO 2026', days: '3 dias', urgent: true, bg: 'var(--tile-peach)', bar: '#F07A2E', avatars: ['CM', 'NL'] },
+      { title: 'Jardim do Pátio', stage: 'Execução', cat: 'build', pct: 80, date: '07 SET 2026', days: '7 dias', urgent: false, bg: 'var(--tile-mint)', bar: '#1E4A3D', avatars: ['HR', 'AS', 'NL'] },
+      { title: 'Pavilhão Serra', stage: 'Planejamento', cat: 'plan', pct: 60, date: '12 OUT 2026', days: '14 dias', urgent: false, bg: 'var(--tile-butter)', bar: '#D9822B', avatars: ['NL', 'PL'] },
+      { title: 'Terraço Brasa', stage: 'Execução', cat: 'build', pct: 70, date: '21 SET 2026', days: '18 dias', urgent: false, bg: 'var(--tile-blush)', bar: '#B84233', avatars: ['CM', 'HR'] },
+      { title: 'Horta Urbana', stage: 'Entrega', cat: 'handover', pct: 95, date: '19 OUT 2026', days: '2 dias', urgent: true, bg: 'var(--tile-sky)', bar: '#F07A2E', avatars: ['AS', 'NL'] },
+      { title: 'Bosque Sul', stage: 'Execução', cat: 'build', pct: 40, date: '02 NOV 2026', days: '35 dias', urgent: false, bg: 'var(--tile-sand)', bar: '#1E4A3D', avatars: ['PL', 'NL'] }
+    ];
+    function renderProjects(filter = 'all') {
+      const items = filter === 'all' ? PROJECTS : PROJECTS.filter(p => p.cat === filter);
+      document.getElementById('project-grid').innerHTML = items.map(p => `
+        <article class="rounded-[18px] p-4 flex flex-col justify-between gap-3.5 border border-[#1E4A3D]/8" style="background:${p.bg};">
+          <div class="flex items-center justify-between"><span class="font-mono-meta text-xs px-2.5 py-1 rounded-full bg-white/85">${p.date}</span><button class="w-8 h-8 rounded-full bg-[#1E4A3D]/8 font-bold cursor-pointer">⋮</button></div>
+          <div><h3 class="font-display font-bold text-base">${p.title}</h3><div class="flex items-center justify-between mt-2.5 mb-1.5"><span class="text-xs" style="color:var(--ink-secondary)">${p.stage}</span><span class="font-num text-xl">${p.pct}%</span></div><div class="w-full h-2 rounded-full bg-white/70 overflow-hidden"><div class="h-full rounded-full" style="width:${p.pct}%;background:${p.bar};"></div></div></div>
+          <div class="flex items-center justify-between pt-1"><div class="flex -space-x-2">${p.avatars.map(a => `<span class="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-xs font-bold text-[#EFE8DC]" style="background:var(--brasa-verde-pinho)">${a}</span>`).join('')}</div><span class="font-mono-meta text-xs font-semibold px-2.5 py-1 rounded-full" style="${p.urgent ? 'background:var(--accent-primary);color:#FFF;' : 'background:var(--brasa-verde-pinho);color:var(--brasa-areia-fina);'}">${p.days}</span></div>
+        </article>`).join('');
+    }
+    const highlights = { 1:'background:var(--tile-mint)', 2:'background:var(--tile-mint)', 4:'background:var(--tile-peach);border:2px solid var(--brasa-verde-pinho)', 7:'background:var(--accent-primary);color:#FFF', 8:'background:var(--tile-butter)', 10:'background:var(--brasa-verde-pinho);color:var(--brasa-areia-fina)', 11:'background:var(--tile-peach)', 15:'background:var(--tile-mint)', 18:'background:var(--accent-primary);color:#FFF', 22:'background:var(--tile-butter)' };
+    let calHtml = '<div></div>';
+    for (let d = 1; d <= 20; d++) calHtml += `<button class="h-10 rounded-xl font-num text-lg flex items-center justify-center cursor-pointer" style="${highlights[d] || 'background:var(--surface-subtle)'}">${d}</button>`;
+    document.getElementById('calendar-cells').innerHTML = calHtml;
+    document.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('.chip-btn').forEach(b => b.setAttribute('aria-pressed','false')); btn.setAttribute('aria-pressed','true'); renderProjects(btn.dataset.filter); }));
+    function toggleSwitch(el) { el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true')); }
+    const newModal = document.getElementById('new-modal'), searchModal = document.getElementById('search-modal');
+    document.getElementById('open-new-modal').onclick = () => newModal.showModal();
+    document.getElementById('open-new-modal-2').onclick = () => newModal.showModal();
+    document.getElementById('close-new-modal').onclick = () => newModal.close();
+    document.getElementById('cancel-new-modal').onclick = () => newModal.close();
+    document.getElementById('save-new-modal').onclick = () => newModal.close();
+    document.getElementById('open-search').onclick = () => searchModal.showModal();
+    renderProjects();
+  </script>
+</body>
+</html>

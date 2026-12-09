@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Brasa Design System — Base Tokens
+   Combines: Brasa 60/30/10 Palette + Tendra Geometry/Shell + Politicômetro Typography
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. BRASA CORE PALETTE (60% / 30% / 10%)
+     ------------------------------------------------------------------------ */
+  --brasa-areia-fina: #EFE8DC;        /* 60% Principal | RGB 239, 232, 220 | CMYK 0, 3, 8, 6 */
+  --brasa-verde-pinho: #1E4A3D;       /* 30% Secundária | RGB 30, 74, 61   | CMYK 59, 0, 18, 71 */
+  --brasa-abobora-viva: #F07A2E;      /* 10% Destaque   | RGB 240, 122, 46 | CMYK 0, 49, 82, 6 */
+
+  /* Derived Surface Scale (60% Family — Areia Fina) */
+  --surface-canvas: #EFE8DC;          /* Main app background */
+  --surface-card: #FAF7F2;            /* Elevated bento card (.card) */
+  --surface-card-pure: #FFFFFF;       /* Crisp popover / pill / modal surface */
+  --surface-subtle: #E6DDD0;          /* Input wells, muted tiles, table headers */
+  --surface-hover: #DFD5C5;           /* Subtle interactive hover on sand */
+  --border-subtle: rgba(30, 74, 61, 0.12);
+  --border-strong: rgba(30, 74, 61, 0.24);
+
+  /* Derived Brand & Ink Scale (30% Family — Verde Pinho) */
+  --ink-primary: #1E4A3D;             /* Headings, body text, strong icons */
+  --ink-secondary: #3E6358;           /* Subtitles, secondary descriptions */
+  --ink-muted: #647F76;               /* Placeholders, timestamps, captions */
+  --ink-on-dark: #EFE8DC;             /* Text on Verde Pinho surfaces */
+  --pine-dark: #16372D;               /* Hover/pressed state for Verde Pinho */
+  --pine-soft: #DCE7E2;               /* Soft sage/mint tile fill */
+
+  /* Derived Accent & State Scale (10% Family — Abóbora Viva) */
+  --accent-primary: #F07A2E;          /* Primary CTA, active dots, peak bars, switches */
+  --accent-hover: #D9681F;            /* Pressed/hover state for Abóbora Viva */
+  --accent-soft: #FCE5D5;             /* Soft peach/sand highlight tint */
+  --accent-ring: rgba(240, 122, 46, 0.28); /* Focus ring glow */
+  --ink-on-accent: #FFFFFF;           /* Bold CTA label on Abóbora Viva */
+
+  /* Harmonized Pastel Tile Tints (for Tendra .ptile / .ikpi multi-status cards) */
+  --tile-sand: #F3ECDF;
+  --tile-mint: #DCEBE4;
+  --tile-peach: #FBE6D8;
+  --tile-butter: #F6ECD2;
+  --tile-sky: #DFEAEB;
+  --tile-blush: #F4E0DA;
+
+  /* Semantic Status Colors */
+  --status-success: #2A6B56;
+  --status-warning: #D9822B;
+  --status-danger: #B84233;
+  --status-danger-soft: #F7DFDC;
+
+  /* ------------------------------------------------------------------------
+     2. POLITICÔMETRO TYPOGRAPHY TOKENS
+     Replace fallback families with @font-face / Google Fonts imports:
+     - Display:  Plus Jakarta Sans (600–800) or local fonteDisplay
+     - Body:     Inter (400–700) or local fonteCorpo
+     - Numbers:  Barlow Condensed (700–800) or local fonteNumeros
+     - Mono:     IBM Plex Mono (400–500) or local fonteMono
+     ------------------------------------------------------------------------ */
+  --f-display: "fonteDisplay", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --f-body: "fonteCorpo", "Inter", system-ui, -apple-system, sans-serif;
+  --f-numeros: "fonteNumeros", "Barlow Condensed", var(--f-display);
+  --f-mono: "fonteMono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --font-sans: var(--f-body);
+  --font-display: var(--f-display);
+  --font-mono: var(--f-mono);
+
+  /* Type Scale */
+  --text-hero-stat: clamp(4.75rem, 13vw, 9.375rem); /* 76px -> 150px */
+  --text-kpi-lg: clamp(2.25rem, 6vw, 3.25rem);      /* 36px -> 52px */
+  --text-kpi-md: 2.25rem;                           /* 36px */
+  --text-kpi-sm: 1.5rem;                            /* 24px */
+  --text-h1: clamp(1.75rem, 3.2vw, 2.25rem);        /* 28px -> 36px */
+  --text-h2: 1.25rem;                               /* 20px */
+  --text-sub: 1.0625rem;                            /* 17px */
+  --text-body: 0.9375rem;                           /* 15px */
+  --text-ui: 0.875rem;                              /* 14px */
+  --text-sm: 0.8125rem;                             /* 13px */
+  --text-xs: 0.75rem;                               /* 12px */
+  --text-micro: 0.71875rem;                         /* 11.5px */
+
+  /* Weights, Leading & Tracking */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  --leading-stat: 0.86;
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  --tracking-display: -0.02em;
+  --tracking-stat: -0.01em;
+  --tracking-eyebrow: 0.06em;
+  --tracking-mono-code: 0.04em;
+
+  /* ------------------------------------------------------------------------
+     3. TENDRA GEOMETRY, ELEVATION & LAYOUT TOKENS
+     ------------------------------------------------------------------------ */
+  --radius-card: 24px;                /* Primary bento .card, modals, popovers */
+  --radius-tile: 18px;                /* Inner .ptile, .ikpi, estimate/inbox pill */
+  --radius-control: 14px;             /* Textareas, multi-line boxes */
+  --radius-pill: 9999px;              /* Buttons, nav pills, chips, left dock, switches */
+
+  --shadow-card: 0 8px 28px rgba(30, 74, 61, 0.06), 0 1px 3px rgba(30, 74, 61, 0.04);
+  --shadow-pill: 0 4px 14px rgba(30, 74, 61, 0.08);
+  --shadow-popover: 0 18px 42px rgba(22, 55, 45, 0.14), 0 2px 8px rgba(22, 55, 45, 0.06);
+  --shadow-dock: 0 14px 32px rgba(22, 55, 45, 0.22);
+
+  /* Shell Dimensions */
+  --shell-max-width: 1200px;
+  --shell-header-height: 68px;
+  --shell-dock-width: 56px;
+  --shell-mobile-tabbar-height: 64px;
+  --shell-gap: 16px;
+  --card-padding: 22px;
+}
+
+/* Base Utility Rules */
+body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--f-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+.kpi-num,
+.num {
+  font-family: var(--f-numeros);
+  font-weight: var(--fw-extrabold);
+  line-height: var(--leading-stat);
+  letter-spacing: var(--tracking-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--f-body);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.meta-mono {
+  font-family: var(--f-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-regular);
+  color: var(--ink-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-ring);
+}
