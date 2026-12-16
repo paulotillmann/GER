@@ -5,7 +5,7 @@
 **Projeto Supabase:** `ger-gestao-rebanho` (`fkyfeattdaixdwizigbg`, região `sa-east-1`, PostgreSQL `17.12.0.002`, plano `free`)  
 **Plataforma & Design System:** Exclusivamente **Desktop Only** (`1280×720` a `2560×1440`) · **Brasa Design System**  
 **Status Final da SPEC-07:** **HOMOLOGADA PELO PROPRIETÁRIO E FORMALMENTE ENCERRADA** ([`GER_SPEC_07_HOMOLOGACAO_FINAL.md`](./GER_SPEC_07_HOMOLOGACAO_FINAL.md))  
-**Status Final da SPEC-08:** **IMPLEMENTADA E TESTADA — AGUARDANDO AUTORIZAÇÃO DE LIMPEZA CIRÚRGICA DA MASSA TEMPORÁRIA E HOMOLOGAÇÃO MANUAL DO PROPRIETÁRIO**  
+**Status Final da SPEC-08:** **IMPLEMENTADA E TESTADA — LIMPEZA CIRÚRGICA CONCLUÍDA — AGUARDANDO HOMOLOGAÇÃO MANUAL DO PROPRIETÁRIO**  
 **Status da SPEC-09 e Posteriores:** **NÃO AUTORIZADAS**
 
 ---
@@ -17,7 +17,7 @@
 3. **Validação técnica, segurança, concorrência, visual e preservação (`14/14 PASS`):**
    - **Totalização unificada:** **`14 PASS · 0 FAIL · 0 BLOCKED · 0 NOT RUN`** (`SQL-SPEC08-SUITE` cobrindo `T08.01`..`T08.07` em subtransação com `ROLLBACK`, `SEC-08-01`..`05`, `CONC-08-01`..`03`, `UI-08-01`, `AUD-08-01`, `REG-08-00`, `VIS-08-01` em 5 resoluções e `PRES-08-01`).
    - **Compilação, Segredos e Advisors (versão final do código):** `pnpm typecheck` (`exit 0`), `pnpm lint` (`exit 0`, `0` warnings), `pnpm build` (`exit 0`, `ƒ /vacinacoes`), varredura de segredos (`SECRET_SCAN_HITS: 0`), `13/13` migrations sincronizadas, Security Advisors (`0` alertas GER) e Performance Advisors (`0` `unindexed_foreign_keys` / `multiple_permissive_policies` / `auth_rls_initplan`).
-   - **Proteção estrita dos dados oficiais e protocolo de limpeza:** zero registros oficiais alterados; nenhuma exclusão persistente de massa temporária foi executada sem autorização. O manifesto exato com todos os UUIDs temporários encontra-se na **Seção 8**, aguardando autorização expressa do proprietário antes da homologação manual.
+   - **Proteção estrita dos dados oficiais e limpeza cirúrgica concluída:** zero registros oficiais alterados. Após autorização expressa do proprietário em `16/12/2026`, executou-se o precheck com dry-run (`ROLLBACK`, `6/6 PASS` em [`GER_SPEC_08_CLEANUP_PRECHECK.md`](./GER_SPEC_08_CLEANUP_PRECHECK.md)), a limpeza cirúrgica integral dos `74` objetos catalogados (`78` linhas físicas em `public.*` incluindo `4` cascatas em `perfil_telas` + `8` identidades via Auth Admin API em [`GER_SPEC_08_CLEANUP_REPORT.md`](./GER_SPEC_08_CLEANUP_REPORT.md) e [`cleanup_manifest_spec08_executed.json`](./cleanup_manifest_spec08_executed.json)) e a auditoria final `READ-ONLY` comprovando **zero resíduos** e **100% da linha de base oficial preservada** ([`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)).
 
 ---
 
@@ -40,6 +40,7 @@
 - [`GER_SPEC_07_HOMOLOGACAO_FINAL.md`](./GER_SPEC_07_HOMOLOGACAO_FINAL.md) *(encerramento formal da SPEC-07 e gate `10/10 PASS` da SPEC-08)*
 - [`GER_SPEC_08_PLANO_IMPLEMENTACAO.md`](./GER_SPEC_08_PLANO_IMPLEMENTACAO.md)
 - [`GER_SPEC_08_RELATORIO_TESTES.md`](./GER_SPEC_08_RELATORIO_TESTES.md) *(este documento)*
+- [`GER_SPEC_08_CLEANUP_PRECHECK.md`](./GER_SPEC_08_CLEANUP_PRECHECK.md) · [`GER_SPEC_08_CLEANUP_REPORT.md`](./GER_SPEC_08_CLEANUP_REPORT.md) · [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md) · [`cleanup_manifest_spec08_executed.json`](./cleanup_manifest_spec08_executed.json)
 - [`supabase/migrations/20261215223454_spec08_historico_vacinacao.sql`](./supabase/migrations/20261215223454_spec08_historico_vacinacao.sql)
 - [`src/lib/vacinacoes/validation.ts`](./src/lib/vacinacoes/validation.ts)
 - [`src/app/vacinacoes/page.tsx`](./src/app/vacinacoes/page.tsx)
@@ -123,9 +124,9 @@
 
 ---
 
-## 8. Manifesto Completo da Massa Temporária Pendente de Autorização para Limpeza Cirúrgica
+## 8. Manifesto Completo da Massa Temporária — Limpeza Cirúrgica Executada (`74` Catalogados · `0` Resíduos)
 
-Conforme exigido pela diretriz de proteção dos dados oficiais, **nenhuma exclusão persistente (`DELETE` ou `deleteUser`) foi executada**. Todos os UUIDs temporários criados durante os testes automatizados da SPEC-08 estão listados em `cleanup_manifest_spec08.json` aguardando autorização expressa do proprietário antes da homologação manual:
+Conforme o manifesto original preservado em [`cleanup_manifest_spec08.json`](file:///C:/Users/Dell/.gemini/antigravity/brain/a343f566-9962-4ab5-9c22-53e34d35f7c7/scratch/cleanup_manifest_spec08.json), após o precheck e dry-run com `ROLLBACK` ([`GER_SPEC_08_CLEANUP_PRECHECK.md`](./GER_SPEC_08_CLEANUP_PRECHECK.md)), todos os **`74` objetos temporários catalogados** (`78` linhas físicas em `public.*` contando `4` cascatas em `perfil_telas` + `8` identidades no Auth Admin API) foram **efetivamente excluídos em `16/12/2026`** com **`0` resíduos** comprovados em auditoria `READ-ONLY` ([`GER_SPEC_08_CLEANUP_REPORT.md`](./GER_SPEC_08_CLEANUP_REPORT.md) · [`cleanup_manifest_spec08_executed.json`](./cleanup_manifest_spec08_executed.json) · [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)):
 
 - **`public.aplicacoes_vacina` (`14` registros):** `199c7ab8-6f01-4aa7-a0af-68f2b3e1ac19`, `ef5bdab5-87b9-4819-9b92-b522c9679ffc`, `bfb40e70-cdaa-4685-af23-c136ecc4dcb4`, `45b95340-e024-406c-8cb3-3f88187f9a89`, `e11caa3b-d9ff-475a-a5f3-c717cbb73ec6`, `77a793fe-6b4a-460e-80f7-4f0fa425fcac`, `e15c563f-b50a-48ca-8c9a-bb6bd70b9099`, `0d301ec6-3ffe-45f7-a5c5-fd814ae74a26`, `ddd5533d-c5b3-4085-af5a-b74a8f86204b`, `5f5ddcf0-24f2-458e-a929-ea14581b7c70`, `c183f772-c5f4-4a7a-a5f1-c40e0ed70bc1`, `f1dcba63-6640-4ba2-b779-1ea9835b374e`, `09cfe4aa-f5fd-4909-8b3d-90fb82eea7a5`, `41873d25-0d3a-46b4-9286-65cc4e421e66`.
 - **`public.movimentacoes` (`6` registros temporários da `Matriz nº 41` + cria):** `f057b1e8-6826-4db2-b00f-01ef97ce671f`, `1cdf11c9-9dee-497e-a140-c809283c83e7`, `5c6354e5-d3b9-4ad9-b32a-bb950f8c887a`, `3d1c4c41-7ece-4ef4-8fae-1a5dc87c9cc1`, `9c1bf128-66ec-478b-9f81-de215f68466e`, `8a48d0a7-983f-442d-ba2a-4b57ba753c82`.
@@ -141,13 +142,15 @@ Conforme exigido pela diretriz de proteção dos dados oficiais, **nenhuma exclu
 
 ## 9. Checklist Numerado para Homologação Manual do Proprietário
 
-> **Recomendação prévia:** autorizar primeiro a **limpeza cirúrgica** do manifesto acima para retornar o banco exatamente à linha de base oficial (`3` usuários, `3` pastos, `2` raças, `1` vacina `FEBRE AFTOSE AMARELA`, `6` animais, `0` aplicações) antes de executar o checklist no navegador com a conta `Paulo Tillmann`.
+> **Estado do banco pronto para homologação:** limpeza cirúrgica concluída com **`0` resíduos** ([`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)), reconduzindo o ambiente exatamente à linha de base oficial (`3` usuários, `3` pastos, `2` raças, `1` vacina `FEBRE AFTOSE AMARELA`, `6` animais, `0` aplicações, `contador_matriz = 966`).  
+> **Roteiro completo estruturado** (com Identificador, Objetivo, Pré-condições, Passo a passo, Resultado esperado, Evidência necessária e Impacto em dados oficiais para cada caso `HM-08-01`..`HM-08-11` e nota `HM-08-N/A` para aplicação coletiva): ver **Seção 2 de [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)**.
 
-1. [ ] Acessar `/` com `Paulo Tillmann` e confirmar a fase **`SPEC-08`**, os **10 pills em linha única no menu superior** e os **6 cards de rebanho** (incluindo **Histórico de Vacinação**).
-2. [ ] Acessar `/vacinacoes`, verificar os 4 KPIs e a aba **Animais do rebanho** distinguindo matrizes (`Matriz nº 965`, `Matriz nº 966`), solteiros (`#94009FFE`, `#0A3391E0`, `#7616C0E7`) e cria ao pé (`#1AB4A02D · Mãe: Matriz nº 965`).
-3. [ ] Registrar vacinação para a **Matriz `965`** e registrar vacinação separadamente para a **cria `#1AB4A02D`** com `FEBRE AFTOSE AMARELA`, confirmando que mãe e cria possuem registros distintos em seus respectivos históricos (`T08.01`).
-4. [ ] Tentar registrar outra dose da mesma vacina na mesma data em um desses animais e confirmar a exibição do alerta **"Duplicidade aparente na mesma data detectada"**, exigindo marcação explícita da caixa de confirmação para registrar dose adicional legítima no mesmo dia (`T08.04`).
-5. [ ] Abrir o drawer **Histórico** de um animal e confirmar a linha do tempo cronológica, a ausência de agenda/alertas de próximas doses e a persistência após recarregamento da página.
-6. [ ] Na aba **Histórico de aplicações** (ou no drawer), testar **Corrigir** (retificação com motivo obrigatório), confirmar criação de registro substituto / status `Retificada` sem exclusão física e conferir os filtros por status e vacina.
-7. [ ] Validar o bloqueio de data futura no calendário e, caso teste uma cria nascida por parto (`#1AB4A02D` ou `#7616C0E7`), confirmar rejeição de data anterior ao nascimento registrado.
-8. [ ] Acessar `/usuarios` → **Auditoria de Acesso** e confirmar a gravação dos eventos **`REGISTRO_VACINACAO`** e **`CORRECAO_VACINACAO`**, além da preservação integral do **`contador_matriz = 966`**.
+1. [ ] **`HM-08-01`:** Acessar `/` com `Paulo Tillmann` e confirmar a fase **`SPEC-08`**, os **10 pills em linha única no menu superior**, os **6 cards de rebanho** e `/vacinacoes` zerado sobre os `6` animais oficiais.
+2. [ ] **`HM-08-02` (`T08.01`):** Registrar vacinação para a **Matriz `965`** e registrar vacinação separadamente para a **cria `#1AB4A02D`** com `FEBRE AFTOSE AMARELA`, confirmando distinção após recarregamento (`F5`). *(Nota **`HM-08-N/A`**: aplicação coletiva/em lote está expressamente fora do escopo da SPEC-08).*
+3. [ ] **`HM-08-03` (`T08.04`):** Tentar registrar outra dose da mesma vacina na mesma data em um desses animais e confirmar a exibição do alerta **"Duplicidade aparente na mesma data detectada"**, exigindo marcação explícita da caixa de confirmação para registrar dose adicional legítima no mesmo dia.
+4. [ ] **`HM-08-04` (`T08.03`):** Validar o bloqueio de data futura no calendário e, na cria nascida por parto (`#1AB4A02D` ou `#7616C0E7`), confirmar rejeição de data anterior ao parto conhecido.
+5. [ ] **`HM-08-05` / `HM-08-06`:** Na aba **Histórico de aplicações** (ou no drawer), testar **Corrigir** (retificação com substituição e estorno rastreável com motivo obrigatório), confirmar preservação sem exclusão física (`Retificada`) e conferir recarregamento (`F5`).
+6. [ ] **`HM-08-07`:** Abrir o drawer **Histórico** de um animal, confirmar a linha do tempo cronológica sem agenda/alertas de próximas doses e testar filtros por status, vacina, categoria e busca.
+7. [ ] **`HM-08-08` (`T08.06`):** *(Opcional — com reativação imediata em `/vacinas`)* Confirmar que vacina inativada mantém identificação legível no histórico (`Inativa`) e bloqueia nova aplicação.
+8. [ ] **`HM-08-09` (`T08.05`):** Em `/perfis`, confirmar a tela `Vacinações` (`/vacinacoes`) disponível na governança por perfil sem alterar usuários oficiais.
+9. [ ] **`HM-08-10` / `HM-08-11`:** Acessar `/usuarios` → **Auditoria de Acesso** e confirmar **`REGISTRO_VACINACAO`** e **`CORRECAO_VACINACAO`**, além da preservação integral das SPECs anteriores e do **`contador_matriz = 966`**.

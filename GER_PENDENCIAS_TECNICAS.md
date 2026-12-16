@@ -1,6 +1,6 @@
 # GER — Pendências Técnicas Registradas
 
-**Atualizado em:** 16/12/2026 *(reconfirmado após encerramento formal da SPEC-07 e implementação/validação completa da SPEC-08)*  
+**Atualizado em:** 16/12/2026 *(reconfirmado após limpeza cirúrgica autorizada e auditoria `READ-ONLY` pós-limpeza da SPEC-08)*  
 **Referência:** Revisão oficial SPECs 00 e 01 (`13/12/2026`), homologações SPECs 02–07 (`14–15/12/2026`) e testes da SPEC-08.
 
 | ID | Pendência | Tratamento / Justificativa | Classificação Atual | Bloqueia SPEC-09? |
@@ -29,10 +29,10 @@
   3. Exigir verificação da senha atual (`currentPassword`) na troca voluntária e avaliar MFA (TOTP) para administradores antes de ir para produção (ou upgrade para Plano Pro).
 - **Classificação:** decisão recomendada **antes da entrada em produção** (não bloqueia desenvolvimento das SPECs seguintes).
 
-## Status Pós-SPEC-08 e Encerramento da SPEC-07 (`16/12/2026`)
+## Status Pós-SPEC-08 e Limpeza Cirúrgica Concluída (`16/12/2026`)
 - A **SPEC-07** foi formalmente encerrada em [`GER_SPEC_07_HOMOLOGACAO_FINAL.md`](./GER_SPEC_07_HOMOLOGACAO_FINAL.md) sem pendências funcionais.
-- Nenhuma nova pendência técnica ou falha de segurança foi introduzida pela **SPEC-08** (`0` novos alertas no Security Advisor; `0` regressões no Performance Advisor; `13/13` migrations sincronizadas; `100%` dos dados oficiais e contador `966` preservados).
-- Encontra-se pendente apenas a **autorização expressa do proprietário para limpeza cirúrgica** da massa temporária dos testes da SPEC-08 (manifesto completo na Seção 8 de [`GER_SPEC_08_RELATORIO_TESTES.md`](./GER_SPEC_08_RELATORIO_TESTES.md)) antes da realização da homologação manual.
+- Nenhuma nova pendência técnica ou falha de segurança foi introduzida pela **SPEC-08** nem pela **limpeza cirúrgica executada em `16/12/2026`** (`0` novos alertas no Security Advisor; `0` regressões no Performance Advisor; `13/13` migrations sincronizadas; `0` resíduos temporários; `100%` dos dados oficiais e contador `966` preservados — [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)).
+- Encontra-se pendente apenas a **homologação manual da SPEC-08** pelo proprietário segundo o checklist `HM-08-01`..`HM-08-11` em [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md).
 - A ocorrência histórica **`GER-SPEC05-DIV-01`** permanece encerrada sem defeito, com melhoria puramente visual mantida em pauta para a **SPEC-09 — Consultas e Rastreabilidade**.
 
 ## Notas Permanentes
