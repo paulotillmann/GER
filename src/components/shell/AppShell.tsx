@@ -1,0 +1,214 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+  ArrowLeftRight,
+  Award,
+  Home,
+  MapPin,
+  Shield,
+  ShieldPlus,
+  Sprout,
+  Syringe,
+  Tag,
+  Users,
+} from 'lucide-react'
+import { LogoutButton } from '@/components/auth/LogoutButton'
+import { CalfIcon } from '@/components/icons/CalfIcon'
+import { CowIcon } from '@/components/icons/CowIcon'
+import type { NavScreenItem } from '@/lib/auth/permissions'
+import logoGer from '../../../img/logo-GER.png'
+
+interface AppShellProps {
+  userName: string
+  userEmail: string
+  perfilName: string
+  navItems: NavScreenItem[]
+  children: ReactNode
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'GR'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function getIconForCode(codigo: string) {
+  switch (codigo) {
+    case 'PASTOS':
+      return MapPin
+    case 'RACAS':
+      return Tag
+    case 'VACINAS':
+      return Syringe
+    case 'ANIMAIS':
+      return CowIcon
+    case 'MATRIZES':
+      return Award
+    case 'NASCIMENTOS':
+      return CalfIcon
+    case 'DESMAMES':
+      return Sprout
+    case 'MOVIMENTACOES':
+      return ArrowLeftRight
+    case 'VACINACOES':
+      return ShieldPlus
+    case 'USUARIOS':
+      return Users
+    case 'PERFIS':
+      return Shield
+    case 'INICIO':
+    default:
+      return Home
+  }
+}
+
+export function AppShell({
+  userName,
+  userEmail,
+  perfilName,
+  navItems,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname()
+  const initials = getInitials(userName)
+  const visibleNavItems = navItems.filter(
+    (item) => item.codigo !== 'USUARIOS' && item.codigo !== 'PERFIS'
+  )
+
+  return (
+    <>
+      {/* Header Desktop Flutuante (Tendra Shell + Brasa 60/30/10) */}
+      <header
+        className="sticky top-0 z-30 px-3 pt-2.5 pb-2 2xl:px-6 2xl:pt-3"
+        style={{
+          background: 'rgba(239, 232, 220, 0.88)',
+          backdropFilter: 'blur(10px)',
+        }}
+      >
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 2xl:max-w-[1440px] 2xl:gap-3">
+          {/* Esquerda: Marca GER */}
+          <Link
+            href="/"
+            aria-label="GER — Página inicial"
+            className="inline-flex h-11 w-18 shrink-0 items-center justify-center transition hover:opacity-90 xl:w-20 2xl:h-14 2xl:w-24"
+          >
+            <Image
+              src={logoGer}
+              alt="GER — Gestão de Rebanho"
+              preload
+              className="h-[42px] w-auto object-contain xl:h-[46px] 2xl:h-[58px]"
+            />
+          </Link>
+
+          {/* Centro: Navbar em pills flutuantes dinâmicos conforme perfil */}
+          <nav
+            aria-label="Main"
+            className="flex items-center gap-1 2xl:gap-1.5"
+          >
+            {visibleNavItems.map((item) => {
+              const Icon = getIconForCode(item.codigo)
+              const active =
+                item.rota === '/'
+                  ? pathname === '/'
+                  : pathname === item.rota ||
+                    pathname.startsWith(`${item.rota}/`)
+              return (
+                <Link
+                  key={item.codigo}
+                  href={item.rota}
+                  aria-current={active ? 'page' : undefined}
+                  className="pill-shadow inline-flex h-8 items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold whitespace-nowrap transition xl:h-8.5 xl:px-2 xl:text-[11.5px] 2xl:h-10 2xl:gap-1.5 2xl:px-3 2xl:text-[13px]"
+                  style={
+                    active
+                      ? {
+                          background: 'var(--brasa-verde-pinho)',
+                          color: 'var(--brasa-areia-fina)',
+                        }
+                      : {
+                          background: 'var(--surface-card-pure)',
+                          color: 'var(--ink-primary)',
+                        }
+                  }
+                >
+                  <Icon
+                    className="h-3.5 w-3.5 shrink-0 2xl:h-5 2xl:w-5"
+                    aria-hidden="true"
+                  />
+                  <span>{item.nome}</span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          {/* Direita: Conta ativa + Logout */}
+          <div className="flex shrink-0 items-center gap-1.5 2xl:gap-2.5">
+            <div
+              className="pill-shadow flex items-center gap-1.5 rounded-full border border-[rgba(30,74,61,0.1)] bg-white py-0.5 pr-2 pl-1 2xl:gap-2.5 2xl:py-1 2xl:pr-3.5 2xl:pl-1.5"
+              title={userEmail}
+            >
+              <div
+                className="font-display flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-[var(--brasa-areia-fina)] 2xl:h-8 2xl:w-8 2xl:text-xs"
+                style={{
+                  background: 'var(--brasa-verde-pinho)',
+                  boxShadow: '0 0 0 2px var(--accent-primary)',
+                }}
+              >
+                {initials}
+              </div>
+              <div className="leading-tight">
+                <p className="max-w-[96px] truncate text-[11px] font-bold text-[var(--ink-primary)] xl:max-w-[108px] 2xl:max-w-none 2xl:text-xs">
+                  {userName}
+                </p>
+                <p className="font-mono-meta text-[10px] text-[var(--ink-muted)] 2xl:text-[11px]">
+                  {perfilName}
+                </p>
+              </div>
+            </div>
+            <LogoutButton />
+          </div>
+        </div>
+      </header>
+
+      {/* Corpo Principal + Dock Vertical Verde Pinho (Desktop Only) */}
+      <div className="mx-auto flex max-w-[1280px] min-w-[1024px] items-start gap-5 px-6 pt-4">
+        <aside
+          aria-label="Tools"
+          className="dock-shadow sticky top-20 flex shrink-0 flex-col items-center gap-1.5 rounded-full p-1.5 2xl:top-24 2xl:gap-2 2xl:p-2"
+          style={{ background: 'var(--brasa-verde-pinho)' }}
+        >
+          {navItems.map((item) => {
+            const Icon = getIconForCode(item.codigo)
+            const active =
+              item.rota === '/'
+                ? pathname === '/'
+                : pathname === item.rota || pathname.startsWith(`${item.rota}/`)
+            return (
+              <Link
+                key={item.codigo}
+                href={item.rota}
+                title={item.nome}
+                aria-label={item.nome}
+                aria-current={active ? 'page' : undefined}
+                className="flex h-9 w-9 items-center justify-center rounded-full transition hover:opacity-90 2xl:h-10 2xl:w-10"
+                style={
+                  active
+                    ? { background: 'var(--accent-primary)', color: '#FFFFFF' }
+                    : { color: 'rgba(239, 232, 220, 0.85)' }
+                }
+              >
+                <Icon className="h-5 w-5 2xl:h-6 2xl:w-6" aria-hidden="true" />
+              </Link>
+            )
+          })}
+        </aside>
+
+        <main className="min-w-0 flex-1 space-y-4">{children}</main>
+      </div>
+    </>
+  )
+}

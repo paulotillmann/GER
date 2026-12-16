@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Map next/font/google variables into Politicômetro font tokens */
+:root {
+  --f-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --f-body: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --f-numeros: var(--font-barlow-condensed), "Barlow Condensed", var(--f-display);
+  --f-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --color-areia-fina: var(--brasa-areia-fina);
+  --color-verde-pinho: var(--brasa-verde-pinho);
+  --color-abobora-viva: var(--brasa-abobora-viva);
+
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-card: var(--surface-card);
+  --color-surface-card-pure: var(--surface-card-pure);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-on-dark: var(--ink-on-dark);
+  --color-pine-dark: var(--pine-dark);
+  --color-pine-soft: var(--pine-soft);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-tile-sand: var(--tile-sand);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-peach: var(--tile-peach);
+  --color-tile-butter: var(--tile-butter);
+  --color-tile-sky: var(--tile-sky);
+  --color-tile-blush: var(--tile-blush);
+
+  --font-display: var(--f-display);
+  --font-sans: var(--f-body);
+  --font-numeros: var(--f-numeros);
+  --font-mono: var(--f-mono);
+}
+
+/* Brasa / Tendra Component Primitives */
+@layer components {
+  .font-display {
+    font-family: var(--f-display);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .font-num {
+    font-family: var(--f-numeros);
+    font-weight: 800;
+    line-height: 0.86;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono-meta {
+    font-family: var(--f-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bento-card {
+    background: var(--surface-card);
+    border: 1px solid rgba(30, 74, 61, 0.08);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .pill-shadow {
+    box-shadow: var(--shadow-pill);
+  }
+
+  .dock-shadow {
+    box-shadow: var(--shadow-dock);
+  }
+
+  .btn-primary {
+    background: var(--accent-primary);
+    color: var(--ink-on-accent);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 14px;
+    transition: background 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-pine {
+    background: var(--brasa-verde-pinho);
+    color: var(--ink-on-dark);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 14px;
+    transition: background 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-pine:hover:not(:disabled) {
+    background: var(--pine-dark);
+  }
+
+  .btn-pine:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-outline {
+    background: var(--surface-card-pure);
+    color: var(--ink-primary);
+    border: 1px solid rgba(30, 74, 61, 0.18);
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-outline:hover:not(:disabled) {
+    background: var(--surface-subtle);
+  }
+
+  .btn-outline:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-secondary);
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 150ms ease, color 150ms ease;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    color: var(--ink-primary);
+  }
+
+  .btn-danger {
+    background: var(--status-danger);
+    color: #FFFFFF;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 14px;
+    transition: opacity 150ms ease;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  .linkbtn {
+    background: transparent;
+    color: var(--ink-primary);
+    font-weight: 600;
+    font-size: 14px;
+    text-underline-offset: 3px;
+    transition: color 140ms ease;
+  }
+
+  .linkbtn:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+  }
+
+  .input-well {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radius-control);
+    background: var(--surface-card-pure);
+    border: 1px solid rgba(30, 74, 61, 0.16);
+    padding: 0 14px;
+    font-size: 15px;
+    color: var(--ink-primary);
+    transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  }
+
+  .input-well::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .input-well:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 4px var(--accent-ring);
+  }
+
+  .input-well:disabled {
+    background: var(--surface-subtle);
+    opacity: 0.8;
+    cursor: not-allowed;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--radius-pill);
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .chip-btn {
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-card-pure);
+    color: var(--ink-primary);
+    transition: all 140ms ease;
+  }
+
+  .chip-btn[aria-pressed="true"] {
+    background: var(--brasa-verde-pinho);
+    color: var(--ink-on-dark);
+    border-color: var(--brasa-verde-pinho);
+  }
+
+  .rbtn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-card-pure);
+    border: 1px solid rgba(30, 74, 61, 0.1);
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 140ms ease;
+  }
+
+  .rbtn:hover {
+    background: var(--surface-subtle);
+  }
+}
