@@ -1,7 +1,7 @@
 # GER — Arquitetura, Modelo Lógico Global e Estratégia de Segurança
 
-**Versão:** 2.1 (SPEC-07 homologada/encerrada; SPEC-08 implementada e testada — 16/12/2026 · Desktop Only)  
-**Data:** 16/12/2026  
+**Versão:** 2.3 (Versão Candidata `1.0.0-rc.1` — SPECs 00–09 funcionalmente concluídas · 18/12/2026 · Desktop Only)  
+**Data:** 18/12/2026  
 **Projeto Supabase:** `ger-gestao-rebanho` (`fkyfeattdaixdwizigbg`, região `sa-east-1`, PostgreSQL `17.12.0.002`, organização `GER-GESTAO-REBANHO`, plano `free`)
 
 ---
@@ -21,7 +21,7 @@ A aplicação GER — Gestão de Rebanho de Gado utiliza **Next.js 16 (App Route
 - **`src/lib/auth/origin.ts`**: validação CSRF por cabeçalho `Origin` derivada de `x-forwarded-host`/`host` e protocolo efetivo, aplicada em `POST /auth/logout` e `POST /api/admin/usuarios/[id]/redefinir-senha`.
 - **`src/lib/supabase/proxy.ts` e `src/proxy.ts`**: middleware fail-closed que valida `supabase.auth.getUser()`, verifica validade imediata da sessão no PostgreSQL (`ger_sessao_atual_valida()`), consulta `public.usuarios`, `public.perfis` e `public.perfil_telas`, impõe troca obrigatória de senha (`trocar_senha_obrigatorio`), retorna `401` em `/api/*` não autenticado/expirado e bloqueia acesso por URL a telas não autorizadas.
 - **`src/lib/auth/session.ts`**: guarda server-side (`getServerAuthContext`, `requireAuthenticatedUser`, `requireActiveUser`, `requireAdminUser`) fail-closed com verificação de sessão revogada e catálogo efetivo de telas.
-- **`src/lib/auth/permissions.ts`**: definição das telas implementadas (`INICIO` → `/`, `PASTOS` → `/pastos`, `RACAS` → `/racas`, `VACINAS` → `/vacinas`, `ANIMAIS` → `/animais`, `MATRIZES` → `/matrizes`, `NASCIMENTOS` → `/nascimentos`, `DESMAMES` → `/desmames`, `MOVIMENTACOES` → `/movimentacoes`, `VACINACOES` → `/vacinacoes`, `USUARIOS` → `/usuarios`, `PERFIS` → `/perfis`) e menu dinâmico por perfil.
+- **`src/lib/auth/permissions.ts`**: definição das 13 telas implementadas (`INICIO` → `/`, `PASTOS` → `/pastos`, `RACAS` → `/racas`, `VACINAS` → `/vacinas`, `ANIMAIS` → `/animais`, `MATRIZES` → `/matrizes`, `NASCIMENTOS` → `/nascimentos`, `DESMAMES` → `/desmames`, `MOVIMENTACOES` → `/movimentacoes`, `VACINACOES` → `/vacinacoes`, `CONSULTAS` → `/consultas`, `USUARIOS` → `/usuarios`, `PERFIS` → `/perfis`) e menu dinâmico por perfil.
 - **`src/app/api/admin/usuarios/[id]/redefinir-senha/route.ts`**: redefinição administrativa em 3 fases (`ger_preparar_redefinicao_senha_admin` fail-closed -> senha temporária CSPRNG de 14 caracteres via `admin.auth.admin.updateUserById` com tratamento `502` em falha parcial -> `ger_registrar_redefinicao_senha_admin` sem armazenar senhas), exibida uma única vez com `Cache-Control: private, no-store`.
 - **Bootstrap seguro do 1º administrador (`scripts/bootstrap-primeiro-admin.mjs`)**: utilitário CLI local (`pnpm run admin:bootstrap`) usando exclusivamente a Supabase Auth Admin API + `public.ger_bootstrap_primeiro_admin` (restrita a `service_role`).
 
@@ -29,14 +29,14 @@ A aplicação GER — Gestão de Rebanho de Gado utiliza **Next.js 16 (App Route
 
 ## 2. Planejamento Global e Estado Físico do Banco de Dados (SPECs 00 a 09)
 
-### 2.1 Estruturas criadas fisicamente (SPECs 00, 01, 02, 03, 04, 05, 06, 07 e 08)
+### 2.1 Estruturas criadas fisicamente (SPECs 00 a 09)
 1. **Schema `private`** (não exposto via PostgREST; `REVOKE ALL` de `public`, `anon`, `authenticated`):
    - `private.bootstrap_estado`: trava execução única do provisionamento do 1º administrador (`chave = 'PRIMEIRO_ADMIN'`, índice `idx_bootstrap_estado_admin_usuario_id`).
-   - Funções de gatilho, sessão, normalização, seletores, governança e rotinas transacionais (`SET search_path = ''`): `set_updated_at()`, `handle_new_auth_user()`, `handle_auth_user_email_sync()`, `enforce_usuarios_governance()`, `enforce_perfis_governance()`, `enforce_perfil_telas_governance()`, `sessao_atual_valida()`, `normalize_text_single_space(text)`, `prepare_pasto()`, `prepare_catalogo_simples()`, `audit_cadastro_basico()`, `raca_status(uuid)`, `pasto_status(uuid)`, `prepare_animal()`, `audit_animal()`, `listar_racas_seletor_animais()`, `listar_pastos_seletor_animais()`, `listar_racas_seletor_matrizes()`, `listar_pastos_seletor_matrizes()`, `configurar_contador_matriz(integer)`, `cadastrar_matriz_existente(...)`, `atualizar_dados_basicos_matriz(...)`, `alocar_proximo_numero_matriz()`, `promover_femea_para_matriz(...)`, `listar_racas_seletor_nascimentos()`, `listar_pastos_seletor_nascimentos()`, `listar_maes_seletor_nascimentos()`, `listar_status_ao_pe_matrizes()`, `registrar_nascimento(...)`, `cadastrar_cria_legada_ao_pe(...)`, `listar_racas_seletor_desmames()`, `listar_pastos_seletor_desmames()`, `listar_maes_seletor_desmames()`, `listar_origens_nascimento_desmames()`, `registrar_desmame(...)`, `listar_pastos_seletor_movimentacoes()`, `listar_racas_seletor_movimentacoes()`, `listar_operadores_seletor_movimentacoes()`, `registrar_movimentacao(...)`, `listar_vacinas_seletor_vacinacoes()`, `listar_pastos_seletor_vacinacoes()`, `listar_racas_seletor_vacinacoes()`, `listar_operadores_seletor_vacinacoes()`, `listar_origens_nascimento_vacinacoes()`, `registrar_aplicacao_vacina(...)`, `corrigir_aplicacao_vacina(...)`.
-   - **Ordem canônica anti-deadlock (`parto`, `desmame`, `movimentacao`):** todas as rotinas transacionais sobre `animais` travam primeiro a **mãe** (`FOR UPDATE`) e depois as **crias** (`ORDER BY id ASC FOR UPDATE`), eliminando inversão de locks AB-BA entre desmame e movimentação.
+   - Funções de gatilho, sessão, normalização, seletores, governança, projeções somente leitura e rotinas transacionais (`SET search_path = ''`): além das rotinas SPECs 00–08, inclui na **SPEC-09** `listar_filtros_consultas()`, `resumo_consultas_rebanho()`, `consultar_rebanho(...)` e `obter_rastreabilidade_animal(uuid)`.
+   - **Ordem canônica anti-deadlock (`parto`, `desmame`, `movimentacao`, `vacinacao`):** todas as rotinas transacionais sobre `animais` travam primeiro a **mãe** (`FOR UPDATE`) e depois as **crias** (`ORDER BY id ASC FOR UPDATE`) ou o próprio registro (`aplicacoes_vacina`).
    - Funções de autorização (exigem `sessao_atual_valida()`, `status = 'ATIVO'` e `trocar_senha_obrigatorio = false`): `usuario_esta_ativo()`, `usuario_e_admin()`, `usuario_tem_tela(text)`.
 2. **`public.perfis`**: `id`, `nome` (único normalizado), `descricao`, `is_admin`, `protegido`, timestamps; seed protegido `Administrador` (`is_admin = true`, `protegido = true`).
-3. **`public.telas`**: catálogo completo de 13 telas — 12 implementadas (`INICIO`, `PASTOS`, `RACAS`, `VACINAS`, `ANIMAIS`, `MATRIZES`, `NASCIMENTOS`, `DESMAMES`, `MOVIMENTACOES`, `VACINACOES`, `USUARIOS`, `PERFIS`) e 1 prevista para `SPEC-09` (`CONSULTAS`, com `implementada = false`).
+3. **`public.telas`**: catálogo completo de **13 telas todas ativas** (`INICIO`, `PASTOS`, `RACAS`, `VACINAS`, `ANIMAIS`, `MATRIZES`, `NASCIMENTOS`, `DESMAMES`, `MOVIMENTACOES`, `VACINACOES`, `CONSULTAS`, `USUARIOS`, `PERFIS`).
 4. **`public.perfil_telas`**: vínculos perfil × tela (protegidos contra atribuição de telas `somente_admin` ou `implementada = false`).
 5. **`public.usuarios`**: `id` (FK `auth.users`), `nome`, `email`, `status` (`PENDENTE` | `ATIVO` | `BLOQUEADO`), `perfil_id`, `aprovado_por`, `aprovado_em`, `trocar_senha_obrigatorio`, timestamps e `CHECK` de invariantes de status.
 6. **`public.auditoria_acesso`**: trilha imutável (`SELECT` e `INSERT` restritos a administradores ativos; sem `UPDATE`/`DELETE`) registrando eventos das SPECs 01 a 08 (`REGISTRO_DESMAME`, `REGISTRO_MOVIMENTACAO`, `REGISTRO_VACINACAO`, `CORRECAO_VACINACAO`, entre outros).
@@ -47,13 +47,11 @@ A aplicação GER — Gestão de Rebanho de Gado utiliza **Next.js 16 (App Route
 11. **`public.desmames`** *(SPEC-06)*: histórico único de transição `BEZERRO_AO_PE → SOLTEIRO` (`cria_id` `UNIQUE`, `mae_id`, `data_desmame`, `chave_idempotencia` única, `operador_id`, `created_at`); RLS `SELECT` via `usuario_tem_tela('DESMAMES')`; sem `INSERT`/`UPDATE`/`DELETE` diretos pela API.
 12. **`public.movimentacoes`** *(SPEC-07)*: histórico rastreável de movimentação entre pastos (`operacao_id`, `animal_id`, `pasto_origem_id`, `pasto_destino_id`, `data_movimentacao >= 1900-01-01`, `acompanhando_mae_id`, `chave_idempotencia`, `operador_id`, `created_at`), com `CHECK` `pasto_origem_id <> pasto_destino_id`, `acompanhando_mae_id <> animal_id` e índices únicos parciais por chave de idempotência/operação; RLS `SELECT` via `usuario_tem_tela('MOVIMENTACOES')`; sem `INSERT`/`UPDATE`/`DELETE` diretos pela API.
 13. **`public.aplicacoes_vacina`** *(SPEC-08)*: histórico individual cronológico de vacinação por animal (`animal_id`, `vacina_id`, `data_aplicacao >= 1900-01-01`, `confirmou_duplicidade_mesmo_dia`, `chave_idempotencia`, `status` `ATIVA | RETIFICADA`, `corrigido_em`, `corrigido_por`, `motivo_correcao`, `substituida_por_id`, `chave_idempotencia_correcao`, `operador_id`, `created_at`); RLS `SELECT` via `usuario_tem_tela('VACINACOES')`; sem `INSERT`/`UPDATE`/`DELETE` diretos pela API.
-14. **RPCs `SECURITY INVOKER` (`SET search_path = ''`)**: SPECs `01–08` (incluindo `ger_listar_vacinas_seletor_vacinacoes`, `ger_listar_pastos_seletor_vacinacoes`, `ger_listar_racas_seletor_vacinacoes`, `ger_listar_operadores_seletor_vacinacoes`, `ger_listar_origens_nascimento_vacinacoes`, `ger_registrar_aplicacao_vacina`, `ger_corrigir_aplicacao_vacina`).
+14. **RPCs `SECURITY INVOKER` (`SET search_path = ''`)**: SPECs `01–09` (incluindo na **SPEC-09** as projeções somente leitura `ger_listar_filtros_consultas`, `ger_resumo_consultas_rebanho`, `ger_consultar_rebanho` e `ger_obter_rastreabilidade_animal`, sem concessão de acesso direto às tabelas operacionais nem dados administrativos).
 15. **RPCs `SECURITY DEFINER` exclusivas `service_role`**: `ger_bootstrap_primeiro_admin`, `ger_preparar_redefinicao_senha_admin`, `ger_registrar_redefinicao_senha_admin`.
 
-### 2.2 Estruturas planejadas para SPEC futura (SPEC-09 — NÃO implementada)
-| Entidade / Tela | SPEC prevista | Escopo previsto |
-|---|---|---|
-| `CONSULTAS` (`/consultas`) | SPEC-09 | Consulta consolidada somente leitura com rastreabilidade integral |
+### 2.2 Planejamento Global Concluído (SPECs 00 a 09)
+- Todas as 10 especificações planejadas (`SPEC-00` a `SPEC-09`) e todas as 13 telas previstas (`public.telas`) encontram-se implementadas, testadas e funcionalmente concluídas no código-fonte e no PostgreSQL (`14/14` migrations). Na versão **`1.0.0-rc.1`** (`18/12/2026`), foi adicionado o módulo puro `src/lib/consultas/timeline.ts` para ordenação temporal determinística e separação de registros legados sem ano. A publicação em produção permanece sujeita aos gates registrados em [`../GER_CHECKLIST_PRE_PRODUCAO.md`](../GER_CHECKLIST_PRE_PRODUCAO.md) e [`../GER_PENDENCIAS_TECNICAS.md`](../GER_PENDENCIAS_TECNICAS.md).
 
 ---
 

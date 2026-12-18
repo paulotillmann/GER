@@ -1,9 +1,9 @@
 # GER — Pendências Técnicas Registradas
 
-**Atualizado em:** 16/12/2026 *(reconfirmado após limpeza cirúrgica autorizada e auditoria `READ-ONLY` pós-limpeza da SPEC-08)*  
-**Referência:** Revisão oficial SPECs 00 e 01 (`13/12/2026`), homologações SPECs 02–07 (`14–15/12/2026`) e testes da SPEC-08.
+**Atualizado em:** 18/12/2026 *(consolidado após correção temporal da SPEC-09 e encerramento do desenvolvimento `1.0.0-rc.1`)*  
+**Referência:** Revisão oficial SPECs 00 e 01 (`13/12/2026`), homologações SPECs 02–08 (`14–16/12/2026`) e testes da SPEC-09.
 
-| ID | Pendência | Tratamento / Justificativa | Classificação Atual | Bloqueia SPEC-09? |
+| ID | Pendência | Tratamento / Justificativa | Classificação Atual | Bloqueia Homologação SPEC-09? |
 |---|---|---|---|---|
 | `PEND-00-01` | Configuração de SMTP próprio no Supabase | Fluxos de confirmação e recuperação de senha por e-mail descontinuados por decisão do proprietário em `13/12/2026`. | **CANCELADA POR ALTERAÇÃO DE ESCOPO** | Não |
 | `PEND-00-02` | Confirmação real de cadastro por e-mail — `T00.02` | `Confirm Email` desativado administrativamente no Supabase; cadastro valida formato sintático e unicidade, nasce `PENDENTE` e exige aprovação administrativa. | **CANCELADA POR ALTERAÇÃO DE ESCOPO** | Não |
@@ -29,11 +29,10 @@
   3. Exigir verificação da senha atual (`currentPassword`) na troca voluntária e avaliar MFA (TOTP) para administradores antes de ir para produção (ou upgrade para Plano Pro).
 - **Classificação:** decisão recomendada **antes da entrada em produção** (não bloqueia desenvolvimento das SPECs seguintes).
 
-## Status Pós-SPEC-08 e Limpeza Cirúrgica Concluída (`16/12/2026`)
-- A **SPEC-07** foi formalmente encerrada em [`GER_SPEC_07_HOMOLOGACAO_FINAL.md`](./GER_SPEC_07_HOMOLOGACAO_FINAL.md) sem pendências funcionais.
-- Nenhuma nova pendência técnica ou falha de segurança foi introduzida pela **SPEC-08** nem pela **limpeza cirúrgica executada em `16/12/2026`** (`0` novos alertas no Security Advisor; `0` regressões no Performance Advisor; `13/13` migrations sincronizadas; `0` resíduos temporários; `100%` dos dados oficiais e contador `966` preservados — [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md)).
-- Encontra-se pendente apenas a **homologação manual da SPEC-08** pelo proprietário segundo o checklist `HM-08-01`..`HM-08-11` em [`GER_SPEC_08_POST_CLEANUP_AUDIT.md`](./GER_SPEC_08_POST_CLEANUP_AUDIT.md).
-- A ocorrência histórica **`GER-SPEC05-DIV-01`** permanece encerrada sem defeito, com melhoria puramente visual mantida em pauta para a **SPEC-09 — Consultas e Rastreabilidade**.
+## Status de Encerramento do Desenvolvimento (`18/12/2026` — `1.0.0-rc.1`)
+- **Pendências funcionais obrigatórias (SPECs 00–09):** **`0`**. A inconsistência de ordenação temporal da **SPEC-09** foi corrigida na raiz em [`src/lib/consultas/timeline.ts`](./src/lib/consultas/timeline.ts) e validada em [`GER_SPEC_09_HOMOLOGACAO_FINAL.md`](./GER_SPEC_09_HOMOLOGACAO_FINAL.md).
+- **Gates obrigatórios para produção (`NO-GO` até conclusão):** `PEND-00-04` (`NEXT_PUBLIC_SITE_URL`/`Site URL`), bloqueio de `/auth/v1/recover` via Send Email Auth Hook, decisão sobre `auth_leaked_password_protection` (Pro vs controles compensatórios) e **teste prático de backup/restauração (`pg_dump`/`pg_restore`) em banco PostgreSQL isolado** (`BLOCKED` nesta estação por ausência de CLI/Docker/banco isolado). Ver [`GER_CHECKLIST_PRE_PRODUCAO.md`](./GER_CHECKLIST_PRE_PRODUCAO.md).
+- **Melhoria estética opcional (não bloqueante):** adicionar `/favicon.ico` para eliminar o `404` de ícone no console do navegador.
 
 ## Notas Permanentes
 - As políticas RLS permanecem ativas e fail-closed em todas as tabelas e RPCs; a existência de sessão no Supabase Auth não concede acesso a módulos internos enquanto o usuário estiver `PENDENTE`, `BLOQUEADO` ou com `trocar_senha_obrigatorio = true`.
