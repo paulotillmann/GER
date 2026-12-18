@@ -1,6 +1,6 @@
 {
   "name": "ger",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test:timeline": "node scripts/test-consultas-timeline.mjs",
     "admin:bootstrap": "node scripts/bootstrap-primeiro-admin.mjs"
   },
   "devDependencies": {

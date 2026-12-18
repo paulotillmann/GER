@@ -1144,6 +1144,23 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      ger_consultar_rebanho: {
+        Args: {
+          p_busca?: string
+          p_categoria?: string
+          p_fazenda?: string
+          p_numero_matriz?: number
+          p_ordenacao?: string
+          p_pagina?: number
+          p_pasto_id?: string
+          p_por_pagina?: number
+          p_raca_id?: string
+          p_ref_materna?: number
+          p_sexo?: string
+          p_status_ao_pe?: string
+        }
+        Returns: Json
+      }
       ger_corrigir_aplicacao_vacina: {
         Args: {
           p_aplicacao_id: string
@@ -1157,6 +1174,10 @@ export type Database = {
         Returns: Json
       }
       ger_excluir_perfil: { Args: { p_perfil_id: string }; Returns: undefined }
+      ger_listar_filtros_consultas: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       ger_listar_maes_seletor_desmames: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1355,6 +1376,10 @@ export type Database = {
           nome: string
         }[]
       }
+      ger_obter_rastreabilidade_animal: {
+        Args: { p_animal_id: string }
+        Returns: Json
+      }
       ger_preparar_redefinicao_senha_admin: {
         Args: { p_admin_id: string; p_usuario_id: string }
         Returns: {
@@ -1430,6 +1455,10 @@ export type Database = {
           p_usuario_id: string
         }
         Returns: undefined
+      }
+      ger_resumo_consultas_rebanho: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       ger_salvar_pasto: {
         Args: { p_fazenda: string; p_id: string; p_nome: string }

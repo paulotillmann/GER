@@ -11,6 +11,7 @@ const ALLOWED_INTERNAL_PATHS = new Set([
   '/desmames',
   '/movimentacoes',
   '/vacinacoes',
+  '/consultas',
   '/usuarios',
   '/perfis',
   '/pendente',

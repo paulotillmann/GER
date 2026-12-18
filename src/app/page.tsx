@@ -8,6 +8,7 @@ import {
   KeyRound,
   Lock,
   MapPin,
+  SearchCheck,
   Shield,
   ShieldCheck,
   ShieldPlus,
@@ -49,6 +50,7 @@ export default async function HomePage() {
   const canAccessMovimentacoes =
     perfil.is_admin || allowedSet.has('MOVIMENTACOES')
   const canAccessVacinacoes = perfil.is_admin || allowedSet.has('VACINACOES')
+  const canAccessConsultas = perfil.is_admin || allowedSet.has('CONSULTAS')
 
   const [
     pastosCountRes,
@@ -60,6 +62,7 @@ export default async function HomePage() {
     desmamesCountRes,
     movimentacoesCountRes,
     vacinacoesCountRes,
+    consultasResumoRes,
   ] = await Promise.all([
     canAccessPastos
       ? supabase
@@ -105,7 +108,27 @@ export default async function HomePage() {
           .select('id', { count: 'exact', head: true })
           .eq('status', 'ATIVA')
       : Promise.resolve({ count: null }),
+    canAccessConsultas
+      ? supabase.rpc('ger_resumo_consultas_rebanho')
+      : Promise.resolve({ data: null }),
   ])
+
+  const consultasTotalAnimais =
+    consultasResumoRes.data &&
+    typeof consultasResumoRes.data === 'object' &&
+    !Array.isArray(consultasResumoRes.data) &&
+    'totais_gerais' in consultasResumoRes.data &&
+    consultasResumoRes.data.totais_gerais &&
+    typeof consultasResumoRes.data.totais_gerais === 'object' &&
+    !Array.isArray(consultasResumoRes.data.totais_gerais) &&
+    typeof (
+      consultasResumoRes.data.totais_gerais as { total_animais?: unknown }
+    ).total_animais === 'number'
+      ? Number(
+          (consultasResumoRes.data.totais_gerais as { total_animais: number })
+            .total_animais
+        )
+      : 0
 
   const herdModules = [
     canAccessAnimais
@@ -247,7 +270,7 @@ export default async function HomePage() {
       <section className="flex items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1">
-            GER · REBANHO, VACINAÇÃO E GOVERNANÇA (SPEC-08)
+            GER · REBANHO, RASTREABILIDADE E GOVERNANÇA (SPEC-09)
           </p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Olá, {usuario.nome}
@@ -317,13 +340,66 @@ export default async function HomePage() {
             <Lock className="h-4 w-4 text-[var(--ink-primary)]" />
           </div>
           <div className="font-num text-[30px] text-[var(--ink-primary)]">
-            SPEC-08
+            SPEC-09
           </div>
           <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            Histórico de vacinação ativo · Consultas consolidadas na SPEC-09
+            Consultas e rastreabilidade integral ativa · SPECs 00–09
           </p>
         </article>
       </section>
+
+      {/* Atalho Dedicado — Consultas e Rastreabilidade (SPEC-09 · Somente Leitura) */}
+      {canAccessConsultas && (
+        <section className="bento-card space-y-3 px-5 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="eyebrow">CONSULTAS &amp; RASTREABILIDADE · SPEC-09</p>
+              <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
+                Visão consolidada do rebanho
+              </h2>
+            </div>
+            <span className="font-mono-meta rounded-full bg-[var(--tile-mint)] px-3 py-1 text-xs font-semibold text-[var(--status-success)]">
+              SOMENTE LEITURA
+            </span>
+          </div>
+
+          <Link
+            href="/consultas"
+            className="group flex items-center justify-between gap-4 rounded-[18px] border border-[rgba(30,74,61,0.14)] px-5 py-4 transition hover:border-[var(--accent-primary)]"
+            style={{ background: 'var(--brasa-verde-pinho)' }}
+          >
+            <div className="flex items-start gap-4">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
+                style={{ background: 'var(--accent-primary)' }}
+              >
+                <SearchCheck className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-bold text-[var(--brasa-areia-fina)]">
+                  Consultas e Rastreabilidade Integral
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[rgba(239,232,220,0.85)]">
+                  Pesquisar por número de matriz, referência materna, ID, raça,
+                  pasto ou fazenda; conferir contagens sem duplicidade e abrir a
+                  linha do tempo completa do animal.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-5">
+              <div className="text-right">
+                <div className="font-num text-[32px] text-[var(--brasa-areia-fina)]">
+                  {consultasTotalAnimais}
+                </div>
+                <span className="font-mono-meta text-[11px] text-[rgba(239,232,220,0.75)]">
+                  animal(is) rastreáveis
+                </span>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-primary)] transition group-hover:translate-x-1" />
+            </div>
+          </Link>
+        </section>
+      )}
 
       {/* Atalhos Dinâmicos — Rebanho (SPECs 03 e 04) */}
       {herdModules.length > 0 && (

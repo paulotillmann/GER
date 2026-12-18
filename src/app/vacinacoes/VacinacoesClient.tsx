@@ -1134,9 +1134,12 @@ export function VacinacoesClient({
                     const apps = (aplicacoesByAnimalId.get(animal.id) ?? []).filter(
                       (ap) => ap.status === 'ATIVA'
                     )
-                    const latest = [...apps].sort((a, b) =>
-                      b.data_aplicacao.localeCompare(a.data_aplicacao)
-                    )[0]
+                    const latest = [...apps].sort((a, b) => {
+                      if (a.data_aplicacao !== b.data_aplicacao) {
+                        return b.data_aplicacao.localeCompare(a.data_aplicacao)
+                      }
+                      return b.created_at.localeCompare(a.created_at)
+                    })[0]
                     return (
                       <tr
                         key={animal.id}
@@ -1345,6 +1348,9 @@ export function VacinacoesClient({
                         {retificada && ap.motivo_correcao && (
                           <div className="text-[11px] text-[var(--status-danger)]">
                             Motivo: {ap.motivo_correcao}
+                            {ap.substituida_por_id
+                              ? ` · Substituída por ${formatShortAnimalId(ap.substituida_por_id)}`
+                              : ''}
                           </div>
                         )}
                       </td>

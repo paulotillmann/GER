@@ -9,6 +9,7 @@ import {
   Award,
   Home,
   MapPin,
+  SearchCheck,
   Shield,
   ShieldPlus,
   Sprout,
@@ -25,7 +26,7 @@ import logoGer from '../../../img/logo-GER.png'
 interface AppShellProps {
   userName: string
   userEmail: string
-  perfilName: string
+  perfilName?: string
   navItems: NavScreenItem[]
   children: ReactNode
 }
@@ -35,6 +36,11 @@ function getInitials(name: string): string {
   if (parts.length === 0) return 'GR'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function getFirstName(name: string): string {
+  const first = name.trim().split(/\s+/).find(Boolean)
+  return first ?? 'Usuário'
 }
 
 function getIconForCode(codigo: string) {
@@ -57,6 +63,8 @@ function getIconForCode(codigo: string) {
       return ArrowLeftRight
     case 'VACINACOES':
       return ShieldPlus
+    case 'CONSULTAS':
+      return SearchCheck
     case 'USUARIOS':
       return Users
     case 'PERFIS':
@@ -70,12 +78,12 @@ function getIconForCode(codigo: string) {
 export function AppShell({
   userName,
   userEmail,
-  perfilName,
   navItems,
   children,
 }: AppShellProps) {
   const pathname = usePathname()
   const initials = getInitials(userName)
+  const firstName = getFirstName(userName)
   const visibleNavItems = navItems.filter(
     (item) => item.codigo !== 'USUARIOS' && item.codigo !== 'PERFIS'
   )
@@ -90,28 +98,29 @@ export function AppShell({
           backdropFilter: 'blur(10px)',
         }}
       >
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 2xl:max-w-[1440px] 2xl:gap-3">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-1.5 xl:gap-2 2xl:max-w-[1440px] 2xl:gap-3">
           {/* Esquerda: Marca GER */}
           <Link
             href="/"
             aria-label="GER — Página inicial"
-            className="inline-flex h-11 w-18 shrink-0 items-center justify-center transition hover:opacity-90 xl:w-20 2xl:h-14 2xl:w-24"
+            className="inline-flex h-11 w-16 shrink-0 items-center justify-center transition hover:opacity-90 xl:w-20 2xl:h-14 2xl:w-24"
           >
             <Image
               src={logoGer}
               alt="GER — Gestão de Rebanho"
               preload
-              className="h-[42px] w-auto object-contain xl:h-[46px] 2xl:h-[58px]"
+              className="h-[40px] w-auto object-contain xl:h-[44px] 2xl:h-[58px]"
             />
           </Link>
 
           {/* Centro: Navbar em pills flutuantes dinâmicos conforme perfil */}
           <nav
             aria-label="Main"
-            className="flex items-center gap-1 2xl:gap-1.5"
+            className="flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5"
           >
             {visibleNavItems.map((item) => {
               const Icon = getIconForCode(item.codigo)
+              const iconOnly = item.codigo === 'INICIO'
               const active =
                 item.rota === '/'
                   ? pathname === '/'
@@ -121,8 +130,14 @@ export function AppShell({
                 <Link
                   key={item.codigo}
                   href={item.rota}
+                  aria-label={iconOnly ? item.nome : undefined}
+                  title={iconOnly ? item.nome : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className="pill-shadow inline-flex h-8 items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold whitespace-nowrap transition xl:h-8.5 xl:px-2 xl:text-[11.5px] 2xl:h-10 2xl:gap-1.5 2xl:px-3 2xl:text-[13px]"
+                  className={`pill-shadow inline-flex h-8 items-center justify-center rounded-full text-[10.5px] font-semibold whitespace-nowrap transition xl:h-8.5 xl:text-[11px] 2xl:h-10 2xl:text-[13px] ${
+                    iconOnly
+                      ? 'w-8 px-0 xl:w-8.5 2xl:w-10'
+                      : 'gap-1 px-1.5 xl:px-2 2xl:gap-1.5 2xl:px-3'
+                  }`}
                   style={
                     active
                       ? {
@@ -139,7 +154,7 @@ export function AppShell({
                     className="h-3.5 w-3.5 shrink-0 2xl:h-5 2xl:w-5"
                     aria-hidden="true"
                   />
-                  <span>{item.nome}</span>
+                  {!iconOnly && <span>{item.nome}</span>}
                 </Link>
               )
             })}
@@ -148,7 +163,7 @@ export function AppShell({
           {/* Direita: Conta ativa + Logout */}
           <div className="flex shrink-0 items-center gap-1.5 2xl:gap-2.5">
             <div
-              className="pill-shadow flex items-center gap-1.5 rounded-full border border-[rgba(30,74,61,0.1)] bg-white py-0.5 pr-2 pl-1 2xl:gap-2.5 2xl:py-1 2xl:pr-3.5 2xl:pl-1.5"
+              className="pill-shadow flex items-center gap-1.5 rounded-full border border-[rgba(30,74,61,0.1)] bg-white py-0.5 pr-2 pl-1 2xl:gap-2 2xl:py-1 2xl:pr-3.5 2xl:pl-1.5"
               title={userEmail}
             >
               <div
@@ -160,16 +175,11 @@ export function AppShell({
               >
                 {initials}
               </div>
-              <div className="leading-tight">
-                <p className="max-w-[96px] truncate text-[11px] font-bold text-[var(--ink-primary)] xl:max-w-[108px] 2xl:max-w-none 2xl:text-xs">
-                  {userName}
-                </p>
-                <p className="font-mono-meta text-[10px] text-[var(--ink-muted)] 2xl:text-[11px]">
-                  {perfilName}
-                </p>
-              </div>
+              <span className="max-w-[84px] truncate text-[11px] font-bold text-[var(--ink-primary)] xl:max-w-[100px] 2xl:max-w-none 2xl:text-xs">
+                {firstName}
+              </span>
             </div>
-            <LogoutButton />
+            <LogoutButton iconOnly />
           </div>
         </div>
       </header>
@@ -178,7 +188,7 @@ export function AppShell({
       <div className="mx-auto flex max-w-[1280px] min-w-[1024px] items-start gap-5 px-6 pt-4">
         <aside
           aria-label="Tools"
-          className="dock-shadow sticky top-20 flex shrink-0 flex-col items-center gap-1.5 rounded-full p-1.5 2xl:top-24 2xl:gap-2 2xl:p-2"
+          className="dock-shadow sticky top-18 flex shrink-0 flex-col items-center gap-1 rounded-full p-1.5 2xl:top-24 2xl:gap-2 2xl:p-2"
           style={{ background: 'var(--brasa-verde-pinho)' }}
         >
           {navItems.map((item) => {
@@ -194,14 +204,14 @@ export function AppShell({
                 title={item.nome}
                 aria-label={item.nome}
                 aria-current={active ? 'page' : undefined}
-                className="flex h-9 w-9 items-center justify-center rounded-full transition hover:opacity-90 2xl:h-10 2xl:w-10"
+                className="flex h-8 w-8 items-center justify-center rounded-full transition hover:opacity-90 xl:h-8.5 xl:w-8.5 2xl:h-10 2xl:w-10"
                 style={
                   active
                     ? { background: 'var(--accent-primary)', color: '#FFFFFF' }
                     : { color: 'rgba(239, 232, 220, 0.85)' }
                 }
               >
-                <Icon className="h-5 w-5 2xl:h-6 2xl:w-6" aria-hidden="true" />
+                <Icon className="h-4.5 w-4.5 2xl:h-6 2xl:w-6" aria-hidden="true" />
               </Link>
             )
           })}

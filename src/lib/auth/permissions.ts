@@ -67,6 +67,12 @@ export const IMPLEMENTED_SCREENS: readonly NavScreenItem[] = [
     somenteAdmin: false,
   },
   {
+    codigo: 'CONSULTAS',
+    nome: 'Consultas',
+    rota: '/consultas',
+    somenteAdmin: false,
+  },
+  {
     codigo: 'USUARIOS',
     nome: 'Usuários',
     rota: '/usuarios',
