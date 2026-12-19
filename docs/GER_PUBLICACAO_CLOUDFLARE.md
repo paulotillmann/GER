@@ -8,7 +8,7 @@ Este documento descreve a preparação do projeto GER para execução e publica�
 
 | Arquivo | Finalidade |
 |---|---|
-| [`wrangler.jsonc`](../wrangler.jsonc) | Configuração do Worker (`ger-gestao-rebanho`), `compatibility_flags` (`nodejs_compat`, `global_fetch_strictly_public`), binding `ASSETS` em `.open-next/assets`, `WORKER_SELF_REFERENCE`, `IMAGES` e observabilidade. |
+| [`wrangler.jsonc`](../wrangler.jsonc) | Configuração do Worker (`ger`), `compatibility_flags` (`nodejs_compat`, `global_fetch_strictly_public`), binding `ASSETS` em `.open-next/assets`, `WORKER_SELF_REFERENCE`, `IMAGES` e observabilidade. |
 | [`open-next.config.ts`](../open-next.config.ts) | Configuração do OpenNext Cloudflare utilizando `staticAssetsIncrementalCache` (dispensa criação prévia de bucket R2 para páginas estáticas). |
 | [`next.config.ts`](../next.config.ts) | Inicialização do contexto local Cloudflare via `initOpenNextCloudflareForDev()`. |
 | [`public/_headers`](../public/_headers) | Cabeçalho `Cache-Control: public,max-age=31536000,immutable` para `/_next/static/*`. |
@@ -23,7 +23,7 @@ Este documento descreve a preparação do projeto GER para execução e publica�
 Configure no painel do Cloudflare (**Workers & Pages → Settings → Variables and Secrets** ou **Build → Variables**):
 - `NEXT_PUBLIC_SUPABASE_URL` — URL do projeto Supabase (`https://<ref>.supabase.co`)
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Chave publicável (`sb_publishable_...`)
-- `NEXT_PUBLIC_SITE_URL` — URL HTTPS definitiva do aplicativo publicado (ex.: `https://ger-gestao-rebanho.<subdominio>.workers.dev` ou domínio customizado)
+- `NEXT_PUBLIC_SITE_URL` — URL HTTPS definitiva do aplicativo publicado (ex.: `https://ger.<subdominio>.workers.dev` ou domínio customizado)
 
 ### Segredo exclusivo de servidor (NUNCA usar prefixo `NEXT_PUBLIC_`)
 Configure como **Secret** criptografado no Cloudflare (ou via CLI `npx wrangler secret put SUPABASE_SECRET_KEY`):
