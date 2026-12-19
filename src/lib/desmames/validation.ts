@@ -1,9 +1,11 @@
 import {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
+  matchesAnimalCodeQuery,
 } from '@/lib/animais/validation'
 import {
   formatIsoDatePtBr,
@@ -11,13 +13,15 @@ import {
 } from '@/lib/nascimentos/validation'
 
 export {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
+  matchesAnimalCodeQuery,
 }
 
 export function validateDataDesmame(

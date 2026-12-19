@@ -23,16 +23,19 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
+  formatAnimalCode,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
   mapMovimentacaoError,
+  matchesAnimalCodeQuery,
   validateMovimentacaoInput,
 } from '@/lib/movimentacoes/validation'
+import { MovimentacaoVisualBoard } from '@/components/movimentacoes/MovimentacaoVisualBoard'
 
 type MovimentacaoRow = Tables<'movimentacoes'>
 type AnimalRow = Tables<'animais'>
@@ -52,7 +55,7 @@ interface MovimentacoesClientProps {
   initialError?: string | null
 }
 
-type ActiveTab = 'animais' | 'historico'
+type ActiveTab = 'visual' | 'animais' | 'historico'
 type CategoriaFilter = 'TODAS' | 'MATRIZ' | 'SOLTEIRO' | 'BEZERRO_AO_PE'
 type SexoFilter = 'TODOS' | 'F' | 'M'
 type VinculoFilter = 'TODOS' | 'PRINCIPAIS' | 'ACOMPANHANTES'
@@ -97,7 +100,8 @@ export function MovimentacoesClient({
   const [operadores, setOperadores] =
     useState<OperadorOption[]>(initialOperadores)
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('animais')
+  const [activeTab, setActiveTab] = useState<ActiveTab>('visual')
+  const [visualSyncVersion, setVisualSyncVersion] = useState(0)
   const [categoriaFilter, setCategoriaFilter] =
     useState<CategoriaFilter>('TODAS')
   const [sexoFilter, setSexoFilter] = useState<SexoFilter>('TODOS')
@@ -249,23 +253,23 @@ export function MovimentacoesClient({
 
   function getAnimalDisplayTitle(animal: AnimalRow | null | undefined, fallbackId?: string): string {
     if (!animal) {
-      return fallbackId ? formatShortAnimalId(fallbackId) : 'Animal não localizado'
+      return fallbackId ? formatAnimalCode(fallbackId) : 'Animal não localizado'
     }
     if (animal.categoria === 'MATRIZ' && animal.numero_matriz != null) {
-      return `Matriz nº ${animal.numero_matriz} · ${formatShortAnimalId(animal.id)}`
+      return `Matriz nº ${animal.numero_matriz} · ${formatAnimalCode(animal)}`
     }
-    return formatShortAnimalId(animal.id)
+    return formatAnimalCode(animal)
   }
 
   function getMaeLabel(maeId: string | null): string {
     if (!maeId) return 'Sem referência materna'
     const mae = animalMap.get(maeId)
-    if (!mae) return formatShortAnimalId(maeId)
+    if (!mae) return formatAnimalCode(maeId)
     return getAnimalDisplayTitle(mae)
   }
 
   function getOperadorName(operadorId: string): string {
-    return operadorMap.get(operadorId)?.nome ?? formatShortAnimalId(operadorId)
+    return operadorMap.get(operadorId)?.nome ?? formatShortEventId(operadorId)
   }
 
   const filteredAnimais = useMemo(() => {
@@ -281,7 +285,6 @@ export function MovimentacoesClient({
         return false
       }
       if (!q) return true
-      const shortId = formatShortAnimalId(a.id).toLowerCase()
       const pastoObj = pastoMap.get(a.pasto_id)
       const pasto = pastoObj
         ? `${pastoObj.nome} · ${pastoObj.fazenda}`.toLowerCase()
@@ -294,19 +297,17 @@ export function MovimentacoesClient({
       const mae = a.mae_id ? animalMap.get(a.mae_id) : null
       const maeLabel = mae
         ? (mae.categoria === 'MATRIZ' && mae.numero_matriz != null
-            ? `matriz nº ${mae.numero_matriz} · ${formatShortAnimalId(mae.id)}`
-            : formatShortAnimalId(mae.id)
+            ? `matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
+            : formatAnimalCode(mae)
           ).toLowerCase()
-        : a.mae_id
-          ? formatShortAnimalId(a.mae_id).toLowerCase()
-          : ''
+        : ''
       return (
-        shortId.includes(q) ||
-        a.id.toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(a.codigo_identificacao, q) ||
         matrizNum.includes(q) ||
         pasto.includes(q) ||
         raca.includes(q) ||
-        maeLabel.includes(q)
+        maeLabel.includes(q) ||
+        (mae != null && matchesAnimalCodeQuery(mae.codigo_identificacao, q))
       )
     })
   }, [
@@ -336,14 +337,14 @@ export function MovimentacoesClient({
         return false
       }
       if (!q) return true
-      const opShort = formatShortAnimalId(m.operacao_id).toLowerCase()
+      const opShort = formatShortEventId(m.operacao_id).toLowerCase()
       const animal = animalMap.get(m.animal_id)
       const animalLabel = animal
         ? (animal.categoria === 'MATRIZ' && animal.numero_matriz != null
-            ? `matriz nº ${animal.numero_matriz} · ${formatShortAnimalId(animal.id)}`
-            : formatShortAnimalId(animal.id)
+            ? `matriz nº ${animal.numero_matriz} · ${formatAnimalCode(animal)}`
+            : formatAnimalCode(animal)
           ).toLowerCase()
-        : formatShortAnimalId(m.animal_id).toLowerCase()
+        : formatAnimalCode(m.animal_id).toLowerCase()
       const pOrigem = pastoMap.get(m.pasto_origem_id)
       const origemLabel = pOrigem
         ? `${pOrigem.nome} · ${pOrigem.fazenda}`.toLowerCase()
@@ -354,12 +355,14 @@ export function MovimentacoesClient({
         : ''
       const opNome = (
         operadorMap.get(m.operador_id)?.nome ??
-        formatShortAnimalId(m.operador_id)
+        formatShortEventId(m.operador_id)
       ).toLowerCase()
       return (
         opShort.includes(q) ||
         m.operacao_id.toLowerCase().includes(q) ||
         animalLabel.includes(q) ||
+        (animal != null &&
+          matchesAnimalCodeQuery(animal.codigo_identificacao, q)) ||
         origemLabel.includes(q) ||
         destinoLabel.includes(q) ||
         opNome.includes(q) ||
@@ -427,7 +430,8 @@ export function MovimentacoesClient({
     })
   }, [drawer, movimentacoesByOperacaoId])
 
-  async function reloadData() {
+  async function reloadData(options?: { syncVisual?: boolean }) {
+    const syncVisual = options?.syncVisual ?? true
     setRefreshing(true)
     setErrorMsg(null)
     try {
@@ -469,10 +473,21 @@ export function MovimentacoesClient({
       setPastos(pasRes.data ?? [])
       setRacas(racRes.data ?? [])
       setOperadores(opeRes.data ?? [])
+      if (syncVisual) {
+        setVisualSyncVersion((v) => v + 1)
+      }
       router.refresh()
     } finally {
       setRefreshing(false)
     }
+  }
+
+  async function handleVisualTransferCompleted(summary: {
+    operacaoId?: string
+    message: string
+  }) {
+    setFeedback(summary.message)
+    await reloadData({ syncVisual: false })
   }
 
   function handleTabChange(nextTab: ActiveTab) {
@@ -629,15 +644,15 @@ export function MovimentacoesClient({
   return (
     <div className="space-y-4">
       {/* Cabeçalho Tendra */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-1">
+      <section className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 max-w-2xl">
+          <p className="eyebrow mb-0.5">
             MOVIMENTAÇÃO ENTRE PASTOS · HISTÓRICO RASTREÁVEL (SPEC-07)
           </p>
-          <h1 className="font-display text-[32px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
+          <h1 className="font-display text-[28px] leading-[1.1] font-extrabold text-[var(--ink-primary)] xl:text-[32px]">
             Movimentação entre Pastos
           </h1>
-          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)] xl:text-sm">
             Transfira matrizes e gado solteiro entre pastos preservando o
             histórico individual e movendo automaticamente todas as crias ao pé
             junto à mãe.
@@ -647,7 +662,7 @@ export function MovimentacoesClient({
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={reloadData}
+            onClick={() => void reloadData()}
             disabled={refreshing}
             className="btn-outline inline-flex h-10 cursor-pointer items-center gap-2 px-4 text-xs"
           >
@@ -776,13 +791,26 @@ export function MovimentacoesClient({
         {/* Sub-abas */}
         <nav
           aria-label="Sections"
-          className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-1"
+          className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-1"
         >
-          <div className="flex items-center gap-6">
+          <div className="flex shrink-0 items-center gap-5">
             <button
               type="button"
+              data-testid="tab-visual"
+              onClick={() => handleTabChange('visual')}
+              className={`cursor-pointer border-b-2 pb-2 text-sm font-bold whitespace-nowrap transition ${
+                activeTab === 'visual'
+                  ? 'border-[var(--accent-primary)] text-[var(--ink-primary)]'
+                  : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              Movimentação visual entre pastos
+            </button>
+            <button
+              type="button"
+              data-testid="tab-animais"
               onClick={() => handleTabChange('animais')}
-              className={`cursor-pointer border-b-2 pb-2.5 text-sm font-bold transition ${
+              className={`cursor-pointer border-b-2 pb-2 text-sm font-bold whitespace-nowrap transition ${
                 activeTab === 'animais'
                   ? 'border-[var(--accent-primary)] text-[var(--ink-primary)]'
                   : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
@@ -792,8 +820,9 @@ export function MovimentacoesClient({
             </button>
             <button
               type="button"
+              data-testid="tab-historico"
               onClick={() => handleTabChange('historico')}
-              className={`cursor-pointer border-b-2 pb-2.5 text-sm font-bold transition ${
+              className={`cursor-pointer border-b-2 pb-2 text-sm font-bold whitespace-nowrap transition ${
                 activeTab === 'historico'
                   ? 'border-[var(--accent-primary)] text-[var(--ink-primary)]'
                   : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
@@ -803,13 +832,24 @@ export function MovimentacoesClient({
             </button>
           </div>
 
-          <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
-            Transferência unitária (sem lote) · Bezerro ao pé acompanha a mãe
+          <span className="font-mono-meta hidden truncate text-[11px] text-[var(--ink-muted)] xl:inline">
+            Unitária · Bezerro ao pé acompanha a mãe
           </span>
         </nav>
 
-        {/* Barra de pesquisa e filtros */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* ABA 0: Movimentação visual entre pastos (Kanban Drag and Drop) */}
+        {activeTab === 'visual' && (
+          <MovimentacaoVisualBoard
+            pastos={pastos}
+            racaMap={racaMap}
+            syncVersion={visualSyncVersion}
+            onTransferCompleted={handleVisualTransferCompleted}
+          />
+        )}
+
+        {/* Barra de pesquisa e filtros (abas tabulares existentes) */}
+        {activeTab !== 'visual' && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
           {activeTab === 'animais' ? (
             <div className="flex flex-wrap items-center gap-2">
               {(
@@ -964,11 +1004,12 @@ export function MovimentacoesClient({
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Buscar por matriz, ID, pasto ou operador..."
+              placeholder="Buscar por matriz, ID (#M00001), pasto ou operador..."
               className="h-9 w-full rounded-full border border-[rgba(30,74,61,0.16)] bg-white pr-3.5 pl-9 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
         </div>
+        )}
 
         {/* ABA 1: Animais e localização atual */}
         {activeTab === 'animais' &&
@@ -1014,12 +1055,12 @@ export function MovimentacoesClient({
                               {a.categoria === 'MATRIZ' &&
                               a.numero_matriz != null
                                 ? `Matriz nº ${a.numero_matriz}`
-                                : formatShortAnimalId(a.id)}
+                                : formatAnimalCode(a)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
                               {a.categoria === 'MATRIZ' &&
                               a.numero_matriz != null
-                                ? `ID ${formatShortAnimalId(a.id)}`
+                                ? `ID ${formatAnimalCode(a)}`
                                 : `${formatOrigemLabel(a.origem_cadastro)} · ${movCount} mov.`}
                             </span>
                           </div>
@@ -1197,7 +1238,7 @@ export function MovimentacoesClient({
                               {formatIsoDatePtBr(m.data_movimentacao)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                              Op. {formatShortAnimalId(m.operacao_id)}
+                              Op. {formatShortEventId(m.operacao_id)}
                             </span>
                           </div>
                         </td>
@@ -1271,8 +1312,8 @@ export function MovimentacoesClient({
             </div>
           ))}
 
-        {/* Paginação compartilhada */}
-        {activeListLength > 0 && (
+        {/* Paginação compartilhada (abas tabulares) */}
+        {activeTab !== 'visual' && activeListLength > 0 && (
           <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
             <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
               Exibindo {(safePage - 1) * PAGE_SIZE + 1}–
@@ -1347,10 +1388,12 @@ export function MovimentacoesClient({
             <div className="flex-1 space-y-4 overflow-y-auto p-6">
               <div className="bento-card space-y-2 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">ID INTERNO PERMANENTE</span>
+                  <span className="eyebrow">ID PERMANENTE DO ANIMAL</span>
                   <button
                     type="button"
-                    onClick={() => handleCopyId(selectedDrawerAnimal.id)}
+                    onClick={() =>
+                      handleCopyId(formatAnimalCode(selectedDrawerAnimal))
+                    }
                     className="btn-outline inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
                   >
                     {copiedId ? (
@@ -1361,13 +1404,13 @@ export function MovimentacoesClient({
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="font-mono-meta text-xs break-all text-[var(--ink-primary)]">
-                  {selectedDrawerAnimal.id}
+                <p className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
+                  {formatAnimalCode(selectedDrawerAnimal)}
                 </p>
               </div>
 
@@ -1411,7 +1454,7 @@ export function MovimentacoesClient({
                           className="flex items-center justify-between rounded-[12px] bg-[var(--tile-butter)] px-3 py-2"
                         >
                           <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                            {formatShortAnimalId(c.id)} ·{' '}
+                            {formatAnimalCode(c)} ·{' '}
                             {formatSexoLabel(c.sexo)} ·{' '}
                             {getRacaName(c.raca_id)}
                           </span>
@@ -1466,7 +1509,7 @@ export function MovimentacoesClient({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
                             {formatIsoDatePtBr(m.data_movimentacao)} · Op.{' '}
-                            {formatShortAnimalId(m.operacao_id)}
+                            {formatShortEventId(m.operacao_id)}
                           </span>
                           <button
                             type="button"
@@ -1525,7 +1568,7 @@ export function MovimentacoesClient({
                         id="drawer-operacao-mov-titulo"
                         className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                       >
-                        Operação {formatShortAnimalId(principal.operacao_id)}
+                        Operação {formatShortEventId(principal.operacao_id)}
                       </h2>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="status-pill bg-[var(--tile-mint)] text-[var(--status-success)]">
@@ -1647,7 +1690,7 @@ export function MovimentacoesClient({
                                     )}
                                   </p>
                                   <p className="font-mono-meta text-[11px] text-[var(--ink-secondary)]">
-                                    Evento individual {formatShortAnimalId(row.id)}
+                                    Evento individual {formatShortEventId(row.id)}
                                   </p>
                                 </div>
                                 <span className="text-[11px] font-semibold text-[var(--status-success)]">
@@ -1772,7 +1815,7 @@ export function MovimentacoesClient({
                             key={c.id}
                             className="font-mono-meta text-[11px] font-semibold text-[var(--ink-primary)]"
                           >
-                            • Cria {formatShortAnimalId(c.id)} (
+                            • Cria {formatAnimalCode(c)} (
                             {formatSexoLabel(c.sexo)} ·{' '}
                             {getRacaName(c.raca_id)}) — receberá registro
                             individual vinculado a esta operação

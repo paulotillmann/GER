@@ -1,18 +1,20 @@
 import {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatOrigemLabel,
-  formatShortAnimalId,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
 } from '@/lib/animais/validation'
 
 export {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatOrigemLabel,
-  formatShortAnimalId,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
 }
 

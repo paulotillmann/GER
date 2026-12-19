@@ -19,6 +19,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -39,6 +40,7 @@ export type Database = {
           ano_matriz?: number | null
           categoria: string
           chave_idempotencia?: string | null
+          codigo_identificacao: string
           created_at?: string
           created_by?: string | null
           dia_nascimento?: number | null
@@ -58,6 +60,7 @@ export type Database = {
           ano_matriz?: number | null
           categoria?: string
           chave_idempotencia?: string | null
+          codigo_identificacao?: string
           created_at?: string
           created_by?: string | null
           dia_nascimento?: number | null
@@ -893,6 +896,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -926,6 +930,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -1030,6 +1035,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -1067,6 +1073,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -1102,6 +1109,7 @@ export type Database = {
           ano_matriz: number | null
           categoria: string
           chave_idempotencia: string | null
+          codigo_identificacao: string
           created_at: string
           created_by: string | null
           dia_nascimento: number | null
@@ -1182,6 +1190,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           categoria: string
+          codigo_identificacao: string
           com_bezerro_ao_pe: boolean
           crias_ao_pe_count: number
           id: string
@@ -1196,6 +1205,7 @@ export type Database = {
         Returns: {
           ano_matriz: number
           categoria: string
+          codigo_identificacao: string
           com_bezerro_ao_pe: boolean
           crias_ao_pe_count: number
           dia_nascimento: number

@@ -1,21 +1,23 @@
 import {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
 } from '@/lib/animais/validation'
 import { formatIsoDatePtBr } from '@/lib/nascimentos/validation'
 
 export {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
 }
 
 export type NascimentoPrecisao =
@@ -100,6 +102,7 @@ export interface ResumoConsultasData {
 
 export interface AnimalConsultaItem {
   id: string
+  codigo_identificacao: string
   sexo: string
   categoria: string
   origem_cadastro: string
@@ -114,6 +117,7 @@ export interface AnimalConsultaItem {
   desmame_id: string | null
   data_desmame: string | null
   mae_id: string | null
+  mae_codigo_identificacao?: string | null
   mae_numero_matriz: number | null
   mae_categoria: string | null
   raca_id: string
@@ -146,6 +150,7 @@ export interface ConsultaRebanhoResponse {
 export interface RastreabilidadeAnimalDetalhe {
   animal: {
     id: string
+    codigo_identificacao?: string | null
     sexo: string
     categoria: string
     origem_cadastro: string
@@ -174,6 +179,7 @@ export interface RastreabilidadeAnimalDetalhe {
   }
   mae: {
     id: string
+    codigo_identificacao?: string | null
     sexo: string
     categoria: string
     origem_cadastro: string
@@ -202,6 +208,7 @@ export interface RastreabilidadeAnimalDetalhe {
   } | null
   crias: Array<{
     id: string
+    codigo_identificacao?: string | null
     sexo: string
     categoria: string
     origem_cadastro: string
@@ -233,6 +240,7 @@ export interface RastreabilidadeAnimalDetalhe {
     created_at: string
     crias: Array<{
       id: string
+      codigo_identificacao?: string | null
       sexo: string
       categoria: string
       raca_nome: string
@@ -241,6 +249,7 @@ export interface RastreabilidadeAnimalDetalhe {
   desmames_das_crias: Array<{
     id: string
     cria_id: string
+    cria_codigo_identificacao?: string | null
     cria_sexo: string
     cria_categoria: string
     data_desmame: string
@@ -258,6 +267,7 @@ export interface RastreabilidadeAnimalDetalhe {
     fazenda_destino: string
     data_movimentacao: string
     acompanhando_mae_id: string | null
+    acompanhando_mae_codigo_identificacao?: string | null
     acompanhando_mae_numero_matriz: number | null
     operador_nome: string | null
     created_at: string

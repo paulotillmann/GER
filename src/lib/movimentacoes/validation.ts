@@ -1,9 +1,12 @@
 import {
+  formatAnimalCode,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
+  matchesAnimalCodeQuery,
+  stripAnimalCodePrefix,
 } from '@/lib/animais/validation'
 import {
   formatIsoDatePtBr,
@@ -11,13 +14,16 @@ import {
 } from '@/lib/nascimentos/validation'
 
 export {
+  formatAnimalCode,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
+  matchesAnimalCodeQuery,
+  stripAnimalCodePrefix,
 }
 
 export function validateMovimentacaoInput(params: {

@@ -21,14 +21,16 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
   mapDesmameError,
+  matchesAnimalCodeQuery,
   validateDataDesmame,
 } from '@/lib/desmames/validation'
 
@@ -228,17 +230,22 @@ export function DesmamesClient({
   function getMaeLabel(maeId: string | null): string {
     if (!maeId) return 'Desconhecida (legado)'
     const mae = maeMap.get(maeId)
-    if (!mae) return formatShortAnimalId(maeId)
+    if (!mae) return formatAnimalCode(maeId)
     if (mae.categoria === 'MATRIZ' && mae.numero_matriz != null) {
-      return `Matriz nº ${mae.numero_matriz} · ${formatShortAnimalId(mae.id)}`
+      return `Matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
     }
-    return `Solteira ${formatShortAnimalId(mae.id)}`
+    return `Solteira ${formatAnimalCode(mae)}`
+  }
+
+  function getAnimalCodeById(animalId: string): string {
+    const found = animalMap.get(animalId) ?? maeMap.get(animalId)
+    return found ? formatAnimalCode(found) : formatAnimalCode(animalId)
   }
 
   function getAnimalBirthDisplay(animal: AnimalRow): string {
     const origemParto = origemByCriaId.get(animal.id)
     if (origemParto) {
-      return `${formatIsoDatePtBr(origemParto.data_parto)} (Parto ${formatShortAnimalId(origemParto.parto_id)})`
+      return `${formatIsoDatePtBr(origemParto.data_parto)} (Parto ${formatShortEventId(origemParto.parto_id)})`
     }
     const parcial = formatBirthDayMonth(
       animal.dia_nascimento,
@@ -263,8 +270,7 @@ export function DesmamesClient({
       const racaTxt = getRacaName(b.raca_id).toLowerCase()
       const pastoTxt = getPastoLabel(b.pasto_id).toLowerCase()
       return (
-        b.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(b.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(b.codigo_identificacao, q) ||
         maeTxt.includes(q) ||
         racaTxt.includes(q) ||
         pastoTxt.includes(q)
@@ -304,16 +310,15 @@ export function DesmamesClient({
         return false
       }
       if (!q) return true
-      const criaShort = formatShortAnimalId(d.cria_id).toLowerCase()
+      const criaCode = getAnimalCodeById(d.cria_id)
       const maeTxt = getMaeLabel(d.mae_id).toLowerCase()
       const racaTxt = animal ? getRacaName(animal.raca_id).toLowerCase() : ''
       const pastoTxt = animal ? getPastoLabel(animal.pasto_id).toLowerCase() : ''
       const dataBr = formatIsoDatePtBr(d.data_desmame).toLowerCase()
       return (
         d.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(d.id).toLowerCase().includes(q) ||
-        d.cria_id.toLowerCase().includes(q) ||
-        criaShort.includes(q) ||
+        formatShortEventId(d.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(criaCode, q) ||
         maeTxt.includes(q) ||
         racaTxt.includes(q) ||
         pastoTxt.includes(q) ||
@@ -359,8 +364,7 @@ export function DesmamesClient({
       const racaTxt = getRacaName(s.raca_id).toLowerCase()
       const pastoTxt = getPastoLabel(s.pasto_id).toLowerCase()
       return (
-        s.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(s.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(s.codigo_identificacao, q) ||
         maeTxt.includes(q) ||
         racaTxt.includes(q) ||
         pastoTxt.includes(q)
@@ -580,6 +584,7 @@ export function DesmamesClient({
           ? (data as {
               desmame_id?: string
               cria_id?: string
+              cria_codigo_identificacao?: string | null
               numero_matriz_mae?: number | null
               crias_ao_pe_restantes?: number
               mae_com_bezerro_ao_pe?: boolean
@@ -587,9 +592,9 @@ export function DesmamesClient({
             })
           : null
 
-      const criaShort = payload?.cria_id
-        ? formatShortAnimalId(payload.cria_id)
-        : formatShortAnimalId(formCriaId)
+      const criaShort =
+        payload?.cria_codigo_identificacao ??
+        getAnimalCodeById(payload?.cria_id ?? formCriaId)
       const maeText =
         payload?.numero_matriz_mae != null
           ? `Matriz nº ${payload.numero_matriz_mae} mantida com ${payload.crias_ao_pe_restantes ?? 0} cria(s) ao pé`
@@ -607,7 +612,7 @@ export function DesmamesClient({
       setFeedback(
         payload?.idempotente
           ? `Desmame já registrado anteriormente (reenvio protegido): cria ${criaShort} na categoria Solteiro, pasto preservado.`
-          : `Desmame registrado com sucesso: cria ${criaShort} evoluiu de Bezerro ao pé para Solteiro em ${formatIsoDatePtBr(dateVal.isoDate)} mantendo UUID e pasto (${maeText}).`
+          : `Desmame registrado com sucesso: cria ${criaShort} evoluiu de Bezerro ao pé para Solteiro em ${formatIsoDatePtBr(dateVal.isoDate)} mantendo identificação permanente e pasto (${maeText}).`
       )
     } finally {
       setSubmitting(false)
@@ -627,7 +632,7 @@ export function DesmamesClient({
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             Registre o desmame de bezerros ao pé para a categoria{' '}
-            <strong>Solteiro</strong> preservando UUID permanente, vínculo
+            <strong>Solteiro</strong> preservando identificação permanente, vínculo
             materno, histórico de parto e pasto atual.
           </p>
         </div>
@@ -804,7 +809,7 @@ export function DesmamesClient({
           </div>
 
           <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
-            O desmame preserva UUID, mãe e pasto atual (transferências na SPEC-07)
+            O desmame preserva ID permanente, mãe e pasto atual (transferências na SPEC-07)
           </span>
         </nav>
 
@@ -928,7 +933,7 @@ export function DesmamesClient({
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Buscar por matriz, ID, raça ou pasto..."
+              placeholder="Buscar por matriz, ID (#M00001), raça ou pasto..."
               className="h-9 w-full rounded-full border border-[rgba(30,74,61,0.16)] bg-white pr-3.5 pl-9 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -952,7 +957,7 @@ export function DesmamesClient({
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-                    <th className="py-3 pr-3">Cria (UUID)</th>
+                    <th className="py-3 pr-3">Cria (ID)</th>
                     <th className="py-3 pr-3">Ref. Materna</th>
                     <th className="py-3 pr-3">Sexo / Raça</th>
                     <th className="py-3 pr-3">Nascimento</th>
@@ -972,7 +977,7 @@ export function DesmamesClient({
                       >
                         <td className="py-3 pr-3 whitespace-nowrap">
                           <span className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
-                            {formatShortAnimalId(b.id)}
+                            {formatAnimalCode(b)}
                           </span>
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
@@ -997,7 +1002,7 @@ export function DesmamesClient({
                                 {formatIsoDatePtBr(origemParto.data_parto)}
                               </span>
                               <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                                Parto {formatShortAnimalId(origemParto.parto_id)}
+                                Parto {formatShortEventId(origemParto.parto_id)}
                               </span>
                             </div>
                           ) : (
@@ -1130,14 +1135,14 @@ export function DesmamesClient({
                               {formatIsoDatePtBr(d.data_desmame)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                              Desmame {formatShortAnimalId(d.id)}
+                              Desmame {formatShortEventId(d.id)}
                             </span>
                           </div>
                         </td>
                         <td className="py-3.5 pr-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                              {formatShortAnimalId(d.cria_id)}
+                              {getAnimalCodeById(d.cria_id)}
                             </span>
                             <span className="status-pill bg-[var(--tile-mint)] text-[var(--status-success)]">
                               {animal?.categoria === 'SOLTEIRO'
@@ -1211,7 +1216,7 @@ export function DesmamesClient({
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-                    <th className="py-3 pr-4">Identificação (UUID)</th>
+                    <th className="py-3 pr-4">Identificação (ID)</th>
                     <th className="py-3 pr-4">Sexo</th>
                     <th className="py-3 pr-4">Raça</th>
                     <th className="py-3 pr-4">Ref. Materna</th>
@@ -1231,7 +1236,7 @@ export function DesmamesClient({
                         <td className="py-3.5 pr-4 whitespace-nowrap">
                           <div className="flex flex-col">
                             <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                              {formatShortAnimalId(s.id)}
+                              {formatAnimalCode(s)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
                               {formatOrigemLabel(s.origem_cadastro)}
@@ -1342,7 +1347,7 @@ export function DesmamesClient({
                   id="drawer-animal-desmame-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
-                  Animal {formatShortAnimalId(selectedDrawerAnimal.id)}
+                  Animal {formatAnimalCode(selectedDrawerAnimal)}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span
@@ -1384,10 +1389,12 @@ export function DesmamesClient({
             <div className="flex-1 space-y-4 overflow-y-auto p-6">
               <div className="bento-card space-y-2 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">ID INTERNO PERMANENTE</span>
+                  <span className="eyebrow">ID PERMANENTE DO ANIMAL</span>
                   <button
                     type="button"
-                    onClick={() => handleCopyId(selectedDrawerAnimal.id)}
+                    onClick={() =>
+                      handleCopyId(formatAnimalCode(selectedDrawerAnimal))
+                    }
                     className="btn-outline inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
                   >
                     {copiedId ? (
@@ -1398,13 +1405,13 @@ export function DesmamesClient({
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="font-mono-meta text-xs break-all text-[var(--ink-primary)]">
-                  {selectedDrawerAnimal.id}
+                <p className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
+                  {formatAnimalCode(selectedDrawerAnimal)}
                 </p>
               </div>
 
@@ -1490,7 +1497,7 @@ export function DesmamesClient({
                       Data do desmame: {formatIsoDatePtBr(desmame.data_desmame)}
                     </p>
                     <p className="font-mono-meta text-[var(--ink-secondary)]">
-                      Evento {formatShortAnimalId(desmame.id)} · Registrado em{' '}
+                      Evento {formatShortEventId(desmame.id)} · Registrado em{' '}
                       {formatDateTimePtBr(desmame.created_at)}
                     </p>
                   </div>
@@ -1518,7 +1525,7 @@ export function DesmamesClient({
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
                   Desmame {formatIsoDatePtBr(selectedDrawerDesmame.data_desmame)}{' '}
-                  ({formatShortAnimalId(selectedDrawerDesmame.id)})
+                  ({formatShortEventId(selectedDrawerDesmame.id)})
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="status-pill bg-[var(--tile-mint)] text-[var(--status-success)]">
@@ -1572,7 +1579,7 @@ export function DesmamesClient({
                     <div>
                       <span className="eyebrow text-[11px]">CRIA DESMAMADA</span>
                       <p className="font-mono-meta mt-1 font-bold text-[var(--ink-primary)]">
-                        {formatShortAnimalId(selectedDrawerDesmame.cria_id)}
+                        {getAnimalCodeById(selectedDrawerDesmame.cria_id)}
                       </p>
                     </div>
                     <div>
@@ -1697,7 +1704,7 @@ export function DesmamesClient({
                   <option value="">Selecione um bezerro ao pé...</option>
                   {bezerros.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {formatShortAnimalId(b.id)} · {formatSexoLabel(b.sexo)} ·{' '}
+                      {formatAnimalCode(b)} · {formatSexoLabel(b.sexo)} ·{' '}
                       {getRacaName(b.raca_id)} · Mãe: {getMaeLabel(b.mae_id)}
                     </option>
                   ))}
@@ -1708,7 +1715,7 @@ export function DesmamesClient({
                 <div className="space-y-2 rounded-[16px] border border-[rgba(30,74,61,0.12)] bg-[var(--tile-sand)] p-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                      Cria {formatShortAnimalId(selectedModalCria.id)} ·{' '}
+                      Cria {formatAnimalCode(selectedModalCria)} ·{' '}
                       {formatSexoLabel(selectedModalCria.sexo)} ·{' '}
                       {getRacaName(selectedModalCria.raca_id)}
                     </span>

@@ -4,13 +4,10 @@ import {
   ArrowRight,
   Award,
   Beef,
-  CheckCircle2,
   KeyRound,
-  Lock,
   MapPin,
   SearchCheck,
   Shield,
-  ShieldCheck,
   ShieldPlus,
   Sprout,
   Syringe,
@@ -290,62 +287,6 @@ export default async function HomePage() {
             CONTA ATIVA
           </span>
         </div>
-      </section>
-
-      {/* Tiles KPI da Sessão Real */}
-      <section className="grid grid-cols-3 gap-4">
-        <article
-          className="flex flex-col justify-between gap-1 rounded-[18px] border border-[rgba(30,74,61,0.08)] px-4 py-3"
-          style={{ background: 'var(--tile-mint)' }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="eyebrow">STATUS DA CONTA</span>
-            <CheckCircle2
-              className="h-4 w-4"
-              style={{ color: 'var(--status-success)' }}
-            />
-          </div>
-          <div className="font-num text-[30px] text-[var(--ink-primary)]">
-            ATIVO
-          </div>
-          <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            Verificado via RLS no banco de dados
-          </p>
-        </article>
-
-        <article
-          className="flex flex-col justify-between gap-1 rounded-[18px] border border-[rgba(30,74,61,0.08)] px-4 py-3"
-          style={{ background: 'var(--tile-sand)' }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="eyebrow">PERFIL ATRIBUÍDO</span>
-            <ShieldCheck className="h-4 w-4 text-[var(--ink-primary)]" />
-          </div>
-          <div className="font-display text-xl font-extrabold text-[var(--ink-primary)]">
-            {perfil.nome}
-          </div>
-          <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            {perfil.is_admin
-              ? 'Acesso administrativo integral'
-              : `${navItems.length} tela(s) autorizada(s)`}
-          </p>
-        </article>
-
-        <article
-          className="flex flex-col justify-between gap-1 rounded-[18px] border border-[rgba(30,74,61,0.08)] px-4 py-3"
-          style={{ background: 'var(--tile-butter)' }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="eyebrow">FASE DO PROJETO</span>
-            <Lock className="h-4 w-4 text-[var(--ink-primary)]" />
-          </div>
-          <div className="font-num text-[30px] text-[var(--ink-primary)]">
-            SPEC-09
-          </div>
-          <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            Consultas e rastreabilidade integral ativa · SPECs 00–09
-          </p>
-        </article>
       </section>
 
       {/* Atalho Dedicado — Consultas e Rastreabilidade (SPEC-09 · Somente Leitura) */}

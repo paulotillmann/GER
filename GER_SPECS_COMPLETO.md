@@ -379,6 +379,13 @@ Criar histórico de transferências com ID do evento, animal, origem, destino, d
 - T07.06: falha parcial reverte
 - T07.07: reenvio e concorrência não duplicam.
 
+## Evolução v1.1 (18/12/2026) — Movimentação visual entre pastos (Drag and Drop)
+Adicionar ao módulo `/movimentacoes` a aba **Movimentação visual entre pastos** (preservando integralmente a listagem tabular, o formulário tradicional `Nova movimentação` e o histórico existente), com interface em duas colunas lado a lado estilo Kanban em total conformidade com a skill **Brasa Design System**:
+- **Seletores independentes pesquisáveis (`Searchable Combobox`):** exibição inequívoca `FAZENDA — PASTO` por ID interno (evitando ambiguidade entre fazendas com pastos homônimos), carregamento eficiente restrito ao pasto selecionado (com paginação incremental acima de `1.000` animais e busca em lote de referências maternas sem consultas N+1), inversão rápida entre colunas e bloqueio quando origem e destino forem iguais ou destino inativo.
+- **Cartões de alta densidade visual com agrupamento de crias ao pé:** cartões compactos de duas linhas (`~47px` de altura) exibindo identificação operacional curta, raça, categoria, sexo, badge de crias ao pé com expansão discreta e alternativa acessível por botão/teclado ao Drag and Drop; diferenciação por faixas + badges textuais (sem depender exclusivamente de cor); contadores por coluna em `--f-numeros` (`tabular-nums`) incluindo todas as crias agrupadas.
+- **Arraste bidirecional, confirmação obrigatória e reconciliação segura:** arraste permitido nos dois sentidos com destaque da zona de soltura e rolagem automática nas bordas; modal compacto de confirmação prévia (animal, origem, destino, data atual, total envolvido e crias acompanhantes) sem qualquer escrita prévia; reutilização estrita da RPC `ger_registrar_movimentacao` (atomicidade, locks, RLS, idempotência e bloqueio de cria ao pé isolada) e verificação automática de estado por `chave_idempotencia` em caso de timeout ou falha de comunicação.
+- **Escalabilidade e homologação (`T01`–`T32`):** lista virtualizada compatível com Drag and Drop validada até `5.000` animais por pasto, pesquisa independente por coluna com debounce (incluindo localização de crias agrupadas) e relatório consolidado em [`GER_SPEC07_MOVIMENTACAO_VISUAL_REPORT.md`](./GER_SPEC07_MOVIMENTACAO_VISUAL_REPORT.md).
+
 ## Protocolo obrigatório de execução
 - Ler README, regras, modelo de dados e status do GER; auditar o código e migrations existentes. Preservar trabalho válido.
 - Localizar e ler integralmente a skill de frontend instalada no Antigravity antes de criar ou alterar qualquer interface. Se ausente, bloquear trabalho visual. Não impor estilo paralelo. Documentar evidência de conformidade.

@@ -26,12 +26,13 @@ import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatMesAnoMatriz,
   formatOrigemLabel,
-  formatShortAnimalId,
   mapMatrizError,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
   validateContadorMatriz,
   validateMesAnoMatriz,
@@ -191,11 +192,11 @@ export function MatrizesClient({
   function getMotherLabel(maeId: string | null): string {
     if (!maeId) return 'Desconhecida (dado legado)'
     const mae = matrizMap.get(maeId)
-    if (!mae) return `Fêmea ${formatShortAnimalId(maeId)}`
+    if (!mae) return `Fêmea ${formatAnimalCode(maeId)}`
     if (mae.numero_matriz != null) {
-      return `Matriz nº ${mae.numero_matriz} · ${formatShortAnimalId(mae.id)}`
+      return `Matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
     }
-    return formatShortAnimalId(mae.id)
+    return formatAnimalCode(mae)
   }
 
   const filteredAndSorted = useMemo(() => {
@@ -221,8 +222,7 @@ export function MatrizesClient({
       return (
         numStr.includes(q) ||
         `matriz ${numStr}`.includes(q) ||
-        m.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(m.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(m.codigo_identificacao, q) ||
         racaNome.includes(q) ||
         pastoNome.includes(q) ||
         fazendaNome.includes(q)
@@ -564,7 +564,7 @@ export function MatrizesClient({
         }
 
         const targetNum =
-          modal.matriz.numero_matriz ?? formatShortAnimalId(modal.matriz.id)
+          modal.matriz.numero_matriz ?? formatAnimalCode(modal.matriz)
         await reloadAll()
         setModal(null)
         setFeedback(
@@ -817,7 +817,7 @@ export function MatrizesClient({
                   setSearch(e.target.value)
                   resetPage()
                 }}
-                placeholder="Buscar nº matriz, ID, raça..."
+                placeholder="Buscar nº matriz, ID (#F00001), raça..."
                 aria-label="Buscar matrizes"
                 className="input-well h-10 pl-10 text-sm"
               />
@@ -907,7 +907,7 @@ export function MatrizesClient({
                             Matriz nº {matriz.numero_matriz}
                           </span>
                           <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                            ID {formatShortAnimalId(matriz.id)}
+                            ID {formatAnimalCode(matriz)}
                           </span>
                         </div>
                       </td>
@@ -1039,7 +1039,7 @@ export function MatrizesClient({
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
                   Matriz nº {selectedMatriz.numero_matriz} (
-                  {formatShortAnimalId(selectedMatriz.id)})
+                  {formatAnimalCode(selectedMatriz)})
                 </h2>
                 <div className="mt-2 flex items-center gap-2">
                   <span
@@ -1090,10 +1090,10 @@ export function MatrizesClient({
             <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
               <div className="bento-card space-y-1.5 px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">ID INTERNO PERMANENTE</span>
+                  <span className="eyebrow">ID PERMANENTE DO ANIMAL</span>
                   <button
                     type="button"
-                    onClick={() => handleCopyId(selectedMatriz.id)}
+                    onClick={() => handleCopyId(formatAnimalCode(selectedMatriz))}
                     className="btn-outline inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
                   >
                     {copiedId ? (
@@ -1104,13 +1104,13 @@ export function MatrizesClient({
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="font-mono-meta text-xs break-all text-[var(--ink-primary)]">
-                  {selectedMatriz.id}
+                <p className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
+                  {formatAnimalCode(selectedMatriz)}
                 </p>
               </div>
 
@@ -1474,7 +1474,7 @@ export function MatrizesClient({
                       {motherOptions.map((m) => (
                         <option key={m.id} value={m.id}>
                           Matriz nº {m.numero_matriz} (
-                          {formatShortAnimalId(m.id)}) ·{' '}
+                          {formatAnimalCode(m)}) ·{' '}
                           {getRacaName(m.raca_id)}
                         </option>
                       ))}

@@ -1,20 +1,24 @@
 import {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
 } from '@/lib/animais/validation'
 
 export {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
 }
 
@@ -103,16 +107,18 @@ export function formatIsoDatePtBr(isoDate: string | null | undefined): string {
 
 export function formatMaeResumo(mae: {
   id: string
+  codigo_identificacao?: string | null
   categoria: string
   numero_matriz: number | null
 }): string {
+  const code = formatAnimalCode(mae)
   if (mae.categoria === 'MATRIZ' && mae.numero_matriz != null) {
-    return `Matriz nº ${mae.numero_matriz} (${formatShortAnimalId(mae.id)})`
+    return `Matriz nº ${mae.numero_matriz} (${code})`
   }
   if (mae.categoria === 'SOLTEIRO') {
-    return `Solteira ${formatShortAnimalId(mae.id)} (1º parto)`
+    return `Solteira ${code} (1º parto)`
   }
-  return formatShortAnimalId(mae.id)
+  return code
 }
 
 export function mapNascimentoError(

@@ -85,8 +85,52 @@ export function formatBirthDayMonth(
   return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`
 }
 
-export function formatShortAnimalId(id: string): string {
+export function formatAnimalCode(
+  animalOrCode:
+    | { codigo_identificacao?: string | null; id?: string | null }
+    | string
+    | null
+    | undefined
+): string {
+  if (!animalOrCode) return '—'
+  if (typeof animalOrCode === 'string') {
+    const trimmed = animalOrCode.trim()
+    if (!trimmed) return '—'
+    if (trimmed.startsWith('#')) return trimmed.toUpperCase()
+    return `#${trimmed.slice(0, 8).toUpperCase()}`
+  }
+  const codigo = animalOrCode.codigo_identificacao?.trim()
+  if (codigo) return codigo.toUpperCase()
+  if (animalOrCode.id) {
+    return `#${animalOrCode.id.slice(0, 8).toUpperCase()}`
+  }
+  return '—'
+}
+
+export function stripAnimalCodePrefix(code: string | null | undefined): string {
+  if (!code) return ''
+  return code.trim().replace(/^#/, '')
+}
+
+export function matchesAnimalCodeQuery(
+  code: string | null | undefined,
+  rawQuery: string
+): boolean {
+  const normalizedQuery = rawQuery.trim().replace(/^#/, '').toLowerCase()
+  if (!normalizedQuery || !code) return false
+  const normalizedCode = code.trim().toLowerCase()
+  return (
+    normalizedCode.includes(normalizedQuery) ||
+    normalizedCode.replace(/^#/, '').includes(normalizedQuery)
+  )
+}
+
+export function formatShortEventId(id: string): string {
   return `#${id.slice(0, 8).toUpperCase()}`
+}
+
+export function formatShortAnimalId(id: string): string {
+  return formatAnimalCode(id)
 }
 
 export function formatSexoLabel(sexo: string): string {

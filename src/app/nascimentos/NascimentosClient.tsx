@@ -27,15 +27,17 @@ import type { Database, Tables } from '@/types/database.types'
 import {
   type CriaPartoInput,
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatMaeResumo,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
   mapNascimentoError,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
   validateCriasInput,
   validateDataParto,
@@ -248,8 +250,13 @@ export function NascimentosClient({
   function getMaeLabel(maeId: string | null): string {
     if (!maeId) return 'Mãe não informada'
     const mae = maeMap.get(maeId)
-    if (!mae) return `Animal ${formatShortAnimalId(maeId)}`
+    if (!mae) return `Animal ${formatAnimalCode(maeId)}`
     return formatMaeResumo(mae)
+  }
+
+  function getCriaCode(criaId: string): string {
+    const cria = bezerroMap.get(criaId) ?? maeMap.get(criaId)
+    return cria ? formatAnimalCode(cria) : formatAnimalCode(criaId)
   }
 
   const filteredPartos = useMemo(() => {
@@ -263,17 +270,17 @@ export function NascimentosClient({
 
       const pastoObj = mae ? pastoMap.get(mae.pasto_id) : null
       const criasLinks = criasByParto.get(p.id) ?? []
-      const criasMatch = criasLinks.some(
-        (cp) =>
-          cp.cria_id.toLowerCase().includes(q) ||
-          formatShortAnimalId(cp.cria_id).toLowerCase().includes(q)
-      )
+      const criasMatch = criasLinks.some((cp) => {
+        const cria = bezerroMap.get(cp.cria_id) ?? maeMap.get(cp.cria_id)
+        const criaCode = cria ? formatAnimalCode(cria) : formatAnimalCode(cp.cria_id)
+        return matchesAnimalCodeQuery(criaCode, q)
+      })
 
       return (
         p.id.toLowerCase().includes(q) ||
+        formatShortEventId(p.id).toLowerCase().includes(q) ||
         formatIsoDatePtBr(p.data_parto).toLowerCase().includes(q) ||
-        p.mae_id.toLowerCase().includes(q) ||
-        formatShortAnimalId(p.mae_id).toLowerCase().includes(q) ||
+        (mae != null && matchesAnimalCodeQuery(mae.codigo_identificacao, q)) ||
         (mae?.numero_matriz != null && String(mae.numero_matriz).includes(q)) ||
         (p.numero_matriz_atribuido != null &&
           String(p.numero_matriz_atribuido).includes(q)) ||
@@ -298,6 +305,7 @@ export function NascimentosClient({
     partoSortField,
     partoSortDir,
     maeMap,
+    bezerroMap,
     pastoMap,
     criasByParto,
   ])
@@ -325,13 +333,12 @@ export function NascimentosClient({
       const parto = partoByCriaId.get(b.id)
 
       return (
-        b.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(b.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(b.codigo_identificacao, q) ||
         racaNome.includes(q) ||
         (pastoObj?.nome.toLowerCase().includes(q) ?? false) ||
         (pastoObj?.fazenda.toLowerCase().includes(q) ?? false) ||
         (mae?.numero_matriz != null && String(mae.numero_matriz).includes(q)) ||
-        (mae?.id.toLowerCase().includes(q) ?? false) ||
+        (mae != null && matchesAnimalCodeQuery(mae.codigo_identificacao, q)) ||
         (parto ? formatIsoDatePtBr(parto.data_parto).includes(q) : false)
       )
     })
@@ -369,8 +376,7 @@ export function NascimentosClient({
       const pastoObj = pastoMap.get(m.pasto_id)
 
       return (
-        m.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(m.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(m.codigo_identificacao, q) ||
         (m.numero_matriz != null && String(m.numero_matriz).includes(q)) ||
         racaNome.includes(q) ||
         (pastoObj?.nome.toLowerCase().includes(q) ?? false) ||
@@ -638,6 +644,7 @@ export function NascimentosClient({
           promoveu_mae?: boolean
           numero_matriz_atribuido?: number | null
           crias_ids?: string[]
+          crias_codigos?: string[]
           idempotente?: boolean
         }
 
@@ -647,14 +654,18 @@ export function NascimentosClient({
         const qtd = Array.isArray(result.crias_ids)
           ? result.crias_ids.length
           : formCrias.length
+        const codigosLabel =
+          Array.isArray(result.crias_codigos) && result.crias_codigos.length > 0
+            ? ` (${result.crias_codigos.join(', ')})`
+            : ''
 
         if (result.promoveu_mae && result.numero_matriz_atribuido != null) {
           setFeedback(
-            `Nascimento registrado com ${qtd} cria(s) em ${formatIsoDatePtBr(dateCheck.isoDate)}. A fêmea foi promovida atomicamente para Matriz nº ${result.numero_matriz_atribuido}.`
+            `Nascimento registrado com ${qtd} cria(s)${codigosLabel} em ${formatIsoDatePtBr(dateCheck.isoDate)}. A fêmea foi promovida atomicamente para Matriz nº ${result.numero_matriz_atribuido}.`
           )
         } else {
           setFeedback(
-            `Parto em ${formatIsoDatePtBr(dateCheck.isoDate)} registrado com ${qtd} bezerro(s) ao pé no mesmo pasto da matriz.`
+            `Parto em ${formatIsoDatePtBr(dateCheck.isoDate)} registrado com ${qtd} bezerro(s) ao pé${codigosLabel} no mesmo pasto da matriz.`
           )
         }
 
@@ -708,7 +719,7 @@ export function NascimentosClient({
         setModal(null)
         setActiveTab('bezerros')
         setFeedback(
-          `Cria legada ao pé ${data?.id ? formatShortAnimalId(data.id) : ''} cadastrada com sucesso (sem criação de parto fictício).`
+          `Cria legada ao pé ${data ? formatAnimalCode(data) : ''} cadastrada com sucesso (sem criação de parto fictício).`
         )
         if (data?.id) {
           setDrawer({ kind: 'bezerro', bezerroId: data.id })
@@ -1067,7 +1078,7 @@ export function NascimentosClient({
                   setSearch(e.target.value)
                   resetPage()
                 }}
-                placeholder="Buscar matriz, ID, data..."
+                placeholder="Buscar matriz, ID (#M00001), data..."
                 aria-label="Buscar nascimentos"
                 className="input-well h-10 pl-10 text-sm"
               />
@@ -1161,7 +1172,7 @@ export function NascimentosClient({
                               {formatIsoDatePtBr(parto.data_parto)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                              Parto {formatShortAnimalId(parto.id)}
+                              Parto {formatShortEventId(parto.id)}
                             </span>
                           </div>
                         </td>
@@ -1198,7 +1209,7 @@ export function NascimentosClient({
                                 key={cp.cria_id}
                                 className="font-mono-meta text-xs text-[var(--ink-secondary)]"
                               >
-                                {formatShortAnimalId(cp.cria_id)}
+                                {getCriaCode(cp.cria_id)}
                               </span>
                             ))}
                           </div>
@@ -1279,7 +1290,7 @@ export function NascimentosClient({
                         <td className="py-3.5 pr-4 whitespace-nowrap">
                           <div className="flex flex-col">
                             <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                              {formatShortAnimalId(bezerro.id)}
+                              {formatAnimalCode(bezerro)}
                             </span>
                             <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
                               Bezerro ao pé
@@ -1403,7 +1414,7 @@ export function NascimentosClient({
                             Matriz nº {m.numero_matriz}
                           </span>
                           <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                            ID {formatShortAnimalId(m.id)}
+                            ID {formatAnimalCode(m)}
                           </span>
                         </div>
                       </td>
@@ -1503,7 +1514,7 @@ export function NascimentosClient({
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
                   Parto {formatIsoDatePtBr(selectedDrawerParto.data_parto)} (
-                  {formatShortAnimalId(selectedDrawerParto.id)})
+                  {formatShortEventId(selectedDrawerParto.id)})
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {selectedDrawerParto.promoveu_mae ? (
@@ -1600,13 +1611,10 @@ export function NascimentosClient({
                     >
                       <div>
                         <p className="font-mono-meta text-xs font-bold text-[var(--ink-primary)]">
-                          {formatShortAnimalId(cp.cria_id)} ·{' '}
+                          {getCriaCode(cp.cria_id)} ·{' '}
                           {cria
                             ? `${formatSexoLabel(cria.sexo)} · ${getRacaName(cria.raca_id)}`
                             : 'Bezerro vinculado'}
-                        </p>
-                        <p className="font-mono-meta mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                          UUID: {cp.cria_id}
                         </p>
                       </div>
                       {cria && (
@@ -1659,7 +1667,7 @@ export function NascimentosClient({
                   id="drawer-bezerro-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
-                  Cria {formatShortAnimalId(selectedDrawerBezerro.id)}
+                  Cria {formatAnimalCode(selectedDrawerBezerro)}
                 </h2>
                 <div className="mt-2 flex items-center gap-2">
                   <span
@@ -1694,10 +1702,12 @@ export function NascimentosClient({
             <div className="flex-1 space-y-4 overflow-y-auto p-6">
               <div className="bento-card space-y-2 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">ID INTERNO PERMANENTE DA CRIA</span>
+                  <span className="eyebrow">ID PERMANENTE DA CRIA</span>
                   <button
                     type="button"
-                    onClick={() => handleCopyId(selectedDrawerBezerro.id)}
+                    onClick={() =>
+                      handleCopyId(formatAnimalCode(selectedDrawerBezerro))
+                    }
                     className="btn-outline inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
                   >
                     {copiedId ? (
@@ -1708,13 +1718,13 @@ export function NascimentosClient({
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="font-mono-meta text-xs break-all text-[var(--ink-primary)]">
-                  {selectedDrawerBezerro.id}
+                <p className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
+                  {formatAnimalCode(selectedDrawerBezerro)}
                 </p>
               </div>
 
@@ -1767,8 +1777,8 @@ export function NascimentosClient({
 
               <div className="rounded-[16px] border border-[rgba(30,74,61,0.12)] bg-[var(--tile-butter)] p-4 text-xs leading-relaxed text-[var(--ink-primary)]">
                 <strong>Ciclo da cria ao pé:</strong> A referência materna serve
-                apenas para exibição e rastreabilidade — não substitui o UUID
-                próprio do animal. O desmame e a mudança para Solteiro pertencem
+                apenas para exibição e rastreabilidade — não substitui o ID
+                permanente do animal. O desmame e a mudança para Solteiro pertencem
                 exclusivamente à próxima etapa (SPEC-06).
               </div>
             </div>
@@ -1859,7 +1869,7 @@ export function NascimentosClient({
                     <optgroup label="Matrizes existentes">
                       {matrizesOptions.map((m) => (
                         <option key={m.id} value={m.id}>
-                          Matriz nº {m.numero_matriz} ({formatShortAnimalId(m.id)}
+                          Matriz nº {m.numero_matriz} ({formatAnimalCode(m)}
                           ) · {getRacaName(m.raca_id)}
                         </option>
                       ))}
@@ -1869,7 +1879,7 @@ export function NascimentosClient({
                     <optgroup label="Fêmeas solteiras (1º parto — promove para matriz)">
                       {solteirasOptions.map((s) => (
                         <option key={s.id} value={s.id}>
-                          Solteira {formatShortAnimalId(s.id)} ·{' '}
+                          Solteira {formatAnimalCode(s)} ·{' '}
                           {getRacaName(s.raca_id)}
                         </option>
                       ))}
@@ -2101,7 +2111,7 @@ export function NascimentosClient({
                   )}
                   {matrizesOptions.map((m) => (
                     <option key={m.id} value={m.id}>
-                      Matriz nº {m.numero_matriz} ({formatShortAnimalId(m.id)}) ·{' '}
+                      Matriz nº {m.numero_matriz} ({formatAnimalCode(m)}) ·{' '}
                       {getRacaName(m.raca_id)}
                     </option>
                   ))}

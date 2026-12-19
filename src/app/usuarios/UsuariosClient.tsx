@@ -102,7 +102,10 @@ function formatAuditTarget(
     const nome = log.detalhes.nome
     const fazenda = log.detalhes.fazenda
     if (entidade === 'ANIMAL' && typeof log.detalhes.registro_id === 'string') {
-      const shortId = `#${log.detalhes.registro_id.slice(0, 8).toUpperCase()}`
+      const shortId =
+        typeof log.detalhes.codigo_identificacao === 'string'
+          ? log.detalhes.codigo_identificacao
+          : `#${log.detalhes.registro_id.slice(0, 8).toUpperCase()}`
       const numMatriz =
         typeof log.detalhes.numero_matriz === 'number'
           ? `Matriz nº ${log.detalhes.numero_matriz}`
@@ -142,9 +145,11 @@ function formatAuditTarget(
     if (entidade === 'DESMAME' && typeof log.detalhes.registro_id === 'string') {
       const shortId = `#${log.detalhes.registro_id.slice(0, 8).toUpperCase()}`
       const criaShort =
-        typeof log.detalhes.cria_id === 'string'
-          ? `Cria #${log.detalhes.cria_id.slice(0, 8).toUpperCase()}`
-          : null
+        typeof log.detalhes.cria_codigo_identificacao === 'string'
+          ? `Cria ${log.detalhes.cria_codigo_identificacao}`
+          : typeof log.detalhes.cria_id === 'string'
+            ? `Cria #${log.detalhes.cria_id.slice(0, 8).toUpperCase()}`
+            : null
       const numMatriz =
         typeof log.detalhes.numero_matriz === 'number'
           ? `Matriz nº ${log.detalhes.numero_matriz}`
@@ -164,9 +169,11 @@ function formatAuditTarget(
       const animalLabel =
         typeof log.detalhes.numero_matriz === 'number'
           ? `Matriz nº ${log.detalhes.numero_matriz}`
-          : typeof log.detalhes.animal_id === 'string'
-            ? `Animal #${log.detalhes.animal_id.slice(0, 8).toUpperCase()}`
-            : null
+          : typeof log.detalhes.codigo_identificacao === 'string'
+            ? `Animal ${log.detalhes.codigo_identificacao}`
+            : typeof log.detalhes.animal_id === 'string'
+              ? `Animal #${log.detalhes.animal_id.slice(0, 8).toUpperCase()}`
+              : null
       const qtd =
         typeof log.detalhes.quantidade_animais === 'number'
           ? `${log.detalhes.quantidade_animais} animal(is)`
@@ -186,9 +193,11 @@ function formatAuditTarget(
       const animalLabel =
         typeof log.detalhes.numero_matriz === 'number'
           ? `Matriz nº ${log.detalhes.numero_matriz}`
-          : typeof log.detalhes.animal_id === 'string'
-            ? `Animal #${log.detalhes.animal_id.slice(0, 8).toUpperCase()}`
-            : null
+          : typeof log.detalhes.codigo_identificacao === 'string'
+            ? `Animal ${log.detalhes.codigo_identificacao}`
+            : typeof log.detalhes.animal_id === 'string'
+              ? `Animal #${log.detalhes.animal_id.slice(0, 8).toUpperCase()}`
+              : null
       const vacinaNome =
         typeof log.detalhes.vacina_nome === 'string'
           ? log.detalhes.vacina_nome

@@ -24,13 +24,14 @@ import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
   MONTH_OPTIONS,
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
   mapAnimalError,
+  matchesAnimalCodeQuery,
   validateBirthDayMonth,
 } from '@/lib/animais/validation'
 
@@ -173,9 +174,9 @@ export function AnimaisClient({
 
   function getAnimalDisplayIdent(a: AnimalRow): string {
     if (a.numero_matriz != null) {
-      return `Matriz nº ${a.numero_matriz} (${formatShortAnimalId(a.id)})`
+      return `Matriz nº ${a.numero_matriz} (${formatAnimalCode(a)})`
     }
-    return formatShortAnimalId(a.id)
+    return formatAnimalCode(a)
   }
 
   function getRacaName(racaId: string): string {
@@ -195,11 +196,11 @@ export function AnimaisClient({
   function getMotherReference(maeId: string | null): string {
     if (!maeId) return 'Desconhecida (legado)'
     const mae = animalMap.get(maeId)
-    if (!mae) return formatShortAnimalId(maeId)
+    if (!mae) return formatAnimalCode(maeId)
     if (mae.numero_matriz != null) {
-      return `Matriz nº ${mae.numero_matriz} · ${formatShortAnimalId(mae.id)}`
+      return `Matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
     }
-    return `Fêmea ${formatShortAnimalId(mae.id)}`
+    return `Fêmea ${formatAnimalCode(mae)}`
   }
 
   const filteredAndSorted = useMemo(() => {
@@ -225,24 +226,24 @@ export function AnimaisClient({
       const fazendaNome = pastoObj?.fazenda.toLowerCase() ?? ''
       const maeObj = a.mae_id ? animalMap.get(a.mae_id) : null
       const maeRef = maeObj
-        ? `${maeObj.id} ${maeObj.numero_matriz ?? ''}`.toLowerCase()
+        ? `${maeObj.codigo_identificacao} ${maeObj.numero_matriz ?? ''}`.toLowerCase()
         : ''
 
       return (
-        a.id.toLowerCase().includes(q) ||
-        formatShortAnimalId(a.id).toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(a.codigo_identificacao, q) ||
         (a.numero_matriz != null && String(a.numero_matriz).includes(q)) ||
         racaNome.includes(q) ||
         pastoNome.includes(q) ||
         fazendaNome.includes(q) ||
-        maeRef.includes(q)
+        maeRef.includes(q) ||
+        (maeObj != null && matchesAnimalCodeQuery(maeObj.codigo_identificacao, q))
       )
     })
 
     return [...filtered].sort((a, b) => {
       let cmp = 0
       if (sortField === 'identificacao') {
-        cmp = a.id.localeCompare(b.id)
+        cmp = formatAnimalCode(a).localeCompare(formatAnimalCode(b))
       } else if (sortField === 'sexo') {
         cmp = a.sexo.localeCompare(b.sexo)
       } else if (sortField === 'categoria') {
@@ -461,9 +462,7 @@ export function AnimaisClient({
           return
         }
 
-        const createdId = data?.id
-          ? formatShortAnimalId(data.id)
-          : 'recém-criado'
+        const createdId = data ? formatAnimalCode(data) : 'recém-criado'
         setFeedback(
           `Animal solteiro ${createdId} (${formatSexoLabel(formSexo)}) cadastrado com sucesso.`
         )
@@ -501,7 +500,7 @@ export function AnimaisClient({
         }
 
         setFeedback(
-          `Dados básicos do animal ${formatShortAnimalId(modal.animal.id)} atualizados com sucesso.`
+          `Dados básicos do animal ${formatAnimalCode(modal.animal)} atualizados com sucesso.`
         )
         setModal(null)
         await reloadAll()
@@ -800,7 +799,7 @@ export function AnimaisClient({
                   setSearch(e.target.value)
                   resetPage()
                 }}
-                placeholder="Buscar ID, matriz, raça, pasto..."
+                placeholder="Buscar ID (#M00001), matriz, raça, pasto..."
                 aria-label="Buscar animais"
                 className="input-well h-10 pl-10 text-sm"
               />
@@ -1069,13 +1068,13 @@ export function AnimaisClient({
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
-              {/* ID Interno Imutável */}
+              {/* ID Permanente do Animal */}
               <div className="bento-card space-y-1.5 px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">ID INTERNO PERMANENTE</span>
+                  <span className="eyebrow">ID PERMANENTE DO ANIMAL</span>
                   <button
                     type="button"
-                    onClick={() => handleCopyId(selectedAnimal.id)}
+                    onClick={() => handleCopyId(formatAnimalCode(selectedAnimal))}
                     className="btn-outline inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
                   >
                     {copiedId ? (
@@ -1086,13 +1085,13 @@ export function AnimaisClient({
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="font-mono-meta text-xs break-all text-[var(--ink-primary)]">
-                  {selectedAnimal.id}
+                <p className="font-mono-meta text-sm font-bold text-[var(--ink-primary)]">
+                  {formatAnimalCode(selectedAnimal)}
                 </p>
               </div>
 
@@ -1195,7 +1194,7 @@ export function AnimaisClient({
                       >
                         <div>
                           <span className="font-mono-meta font-semibold text-[var(--ink-primary)]">
-                            {formatShortAnimalId(cria.id)}
+                            {formatAnimalCode(cria)}
                           </span>{' '}
                           <span className="text-[var(--ink-secondary)]">
                             · {formatSexoLabel(cria.sexo)} ·{' '}
@@ -1273,7 +1272,7 @@ export function AnimaisClient({
                 >
                   {modal.kind === 'criar'
                     ? 'Cadastrar animal solteiro'
-                    : `Editar dados básicos · ${formatShortAnimalId(modal.animal.id)}`}
+                    : `Editar dados básicos · ${formatAnimalCode(modal.animal)}`}
                 </h2>
               </div>
               <button
@@ -1448,8 +1447,8 @@ export function AnimaisClient({
                     {eligibleMotherOptions.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.numero_matriz != null
-                          ? `Matriz nº ${m.numero_matriz} (${formatShortAnimalId(m.id)})`
-                          : `Fêmea ${formatCategoriaLabel(m.categoria)} ${formatShortAnimalId(m.id)}`}{' '}
+                          ? `Matriz nº ${m.numero_matriz} (${formatAnimalCode(m)})`
+                          : `Fêmea ${formatCategoriaLabel(m.categoria)} ${formatAnimalCode(m)}`}{' '}
                         · {getRacaName(m.raca_id)}
                       </option>
                     ))}

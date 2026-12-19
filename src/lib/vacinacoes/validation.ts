@@ -1,10 +1,12 @@
 import {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
+  matchesAnimalCodeQuery,
 } from '@/lib/animais/validation'
 import {
   formatIsoDatePtBr,
@@ -12,14 +14,16 @@ import {
 } from '@/lib/nascimentos/validation'
 
 export {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
+  matchesAnimalCodeQuery,
 }
 
 export function validateDataAplicacao(

@@ -26,6 +26,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { buildAnimalTimeline } from '@/lib/consultas/timeline'
 import {
+  formatAnimalCode,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
@@ -33,7 +34,7 @@ import {
   formatNascimentoComPrecisao,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   formatTipoVinculoCria,
   parseConsultaRebanho,
   parseFiltrosConsultas,
@@ -120,6 +121,7 @@ export function ConsultasClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError)
 
   const [drawerStack, setDrawerStack] = useState<string[]>([])
+  const [drawerCodeMap, setDrawerCodeMap] = useState<Record<string, string>>({})
   const [drawerData, setDrawerData] =
     useState<RastreabilidadeAnimalDetalhe | null>(null)
   const [drawerLoading, setDrawerLoading] = useState(false)
@@ -264,6 +266,7 @@ export function ConsultasClient({
         setDrawerError('Resposta inválida ao carregar rastreabilidade.')
         return
       }
+      registerAnimalCodes(consulta.itens, parsed)
       setDrawerData(parsed)
     } finally {
       setDrawerLoading(false)
@@ -292,7 +295,11 @@ export function ConsultasClient({
         setDrawerError(`Falha ao retornar na rastreabilidade: ${error.message}`)
         return
       }
-      setDrawerData(parseRastreabilidadeAnimal(data))
+      const parsed = parseRastreabilidadeAnimal(data)
+      if (parsed) {
+        registerAnimalCodes(consulta.itens, parsed)
+      }
+      setDrawerData(parsed)
     } finally {
       setDrawerLoading(false)
     }
@@ -308,11 +315,44 @@ export function ConsultasClient({
     }
   }
 
+  function registerAnimalCodes(
+    itens: AnimalConsultaItem[],
+    detalhe?: RastreabilidadeAnimalDetalhe | null
+  ) {
+    setDrawerCodeMap((prev) => {
+      const next = { ...prev }
+      for (const item of itens) {
+        next[item.id] = formatAnimalCode(item)
+        if (item.mae_id && item.mae_codigo_identificacao) {
+          next[item.mae_id] = item.mae_codigo_identificacao
+        }
+      }
+      if (detalhe) {
+        next[detalhe.animal.id] = formatAnimalCode(detalhe.animal)
+        if (detalhe.mae) {
+          next[detalhe.mae.id] = formatAnimalCode(detalhe.mae)
+        }
+        for (const cria of detalhe.crias) {
+          next[cria.id] = formatAnimalCode(cria)
+        }
+      }
+      return next
+    })
+  }
+
+  function getCachedAnimalCode(animalId: string): string {
+    const cached = drawerCodeMap[animalId]
+    if (cached) return cached
+    const item = consulta.itens.find((i) => i.id === animalId)
+    if (item) return formatAnimalCode(item)
+    return formatAnimalCode(animalId)
+  }
+
   function renderAnimalTitle(item: AnimalConsultaItem): string {
     if (item.categoria === 'MATRIZ' && item.numero_matriz != null) {
-      return `Matriz nº ${item.numero_matriz} · ${formatShortAnimalId(item.id)}`
+      return `Matriz nº ${item.numero_matriz} · ${formatAnimalCode(item)}`
     }
-    return formatShortAnimalId(item.id)
+    return formatAnimalCode(item)
   }
 
   const drawerTimeline = useMemo(
@@ -536,7 +576,7 @@ export function ConsultasClient({
                     onChange={(e) =>
                       updateFiltersAndQuery({ busca: e.target.value })
                     }
-                    placeholder="Buscar ID, matriz, mãe, raça ou pasto..."
+                    placeholder="Buscar ID (#M00001), matriz, mãe, raça ou pasto..."
                     aria-label="Pesquisa consolidada"
                     className="input-well h-9 bg-white pl-10 text-xs"
                   />
@@ -820,10 +860,19 @@ export function ConsultasClient({
                                 <div className="font-mono-meta font-semibold text-[var(--ink-primary)]">
                                   {item.mae_numero_matriz != null
                                     ? `Matriz nº ${item.mae_numero_matriz}`
-                                    : formatShortAnimalId(item.mae_id)}
+                                    : formatAnimalCode({
+                                        codigo_identificacao:
+                                          item.mae_codigo_identificacao,
+                                        id: item.mae_id,
+                                      })}
                                 </div>
                                 <div className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                                  Mãe {formatShortAnimalId(item.mae_id)}
+                                  Mãe{' '}
+                                  {formatAnimalCode({
+                                    codigo_identificacao:
+                                      item.mae_codigo_identificacao,
+                                    id: item.mae_id,
+                                  })}
                                 </div>
                               </div>
                             ) : (
@@ -1156,7 +1205,7 @@ export function ConsultasClient({
                       <ArrowLeft className="h-3 w-3" />
                       <span>
                         Voltar para{' '}
-                        {formatShortAnimalId(
+                        {getCachedAnimalCode(
                           drawerStack[drawerStack.length - 2]
                         )}
                       </span>
@@ -1175,18 +1224,20 @@ export function ConsultasClient({
                     ? 'Carregando rastreabilidade...'
                     : drawerData.animal.categoria === 'MATRIZ' &&
                         drawerData.animal.numero_matriz != null
-                      ? `Matriz nº ${drawerData.animal.numero_matriz} · ${formatShortAnimalId(drawerData.animal.id)}`
-                      : formatShortAnimalId(drawerData.animal.id)}
+                      ? `Matriz nº ${drawerData.animal.numero_matriz} · ${formatAnimalCode(drawerData.animal)}`
+                      : formatAnimalCode(drawerData.animal)}
                 </h2>
 
                 {drawerData && (
                   <div className="mt-1.5 flex items-center gap-2">
-                    <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
-                      UUID {drawerData.animal.id}
+                    <span className="font-mono-meta text-xs font-semibold text-[var(--ink-secondary)]">
+                      ID {formatAnimalCode(drawerData.animal)}
                     </span>
                     <button
                       type="button"
-                      onClick={() => void copyFullId(drawerData.animal.id)}
+                      onClick={() =>
+                        void copyFullId(formatAnimalCode(drawerData.animal))
+                      }
                       className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--tile-sand)]"
                     >
                       {copiedId ? (
@@ -1197,7 +1248,7 @@ export function ConsultasClient({
                       ) : (
                         <>
                           <Copy className="h-3 w-3" />
-                          <span>Copiar UUID</span>
+                          <span>Copiar ID</span>
                         </>
                       )}
                     </button>
@@ -1507,8 +1558,8 @@ export function ConsultasClient({
                             <div>
                               <div className="font-display text-sm font-bold text-[var(--ink-primary)]">
                                 {drawerData.mae.numero_matriz != null
-                                  ? `Matriz nº ${drawerData.mae.numero_matriz} · ${formatShortAnimalId(drawerData.mae.id)}`
-                                  : formatShortAnimalId(drawerData.mae.id)}
+                                  ? `Matriz nº ${drawerData.mae.numero_matriz} · ${formatAnimalCode(drawerData.mae)}`
+                                  : formatAnimalCode(drawerData.mae)}
                               </div>
                               <div className="mt-0.5 text-[var(--ink-secondary)]">
                                 {drawerData.mae.raca_nome} ·{' '}
@@ -1562,8 +1613,8 @@ export function ConsultasClient({
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
                                         {cria.numero_matriz != null
-                                          ? `Matriz nº ${cria.numero_matriz} · ${formatShortAnimalId(cria.id)}`
-                                          : formatShortAnimalId(cria.id)}
+                                          ? `Matriz nº ${cria.numero_matriz} · ${formatAnimalCode(cria)}`
+                                          : formatAnimalCode(cria)}
                                       </span>
                                       <span className="status-pill bg-white text-[10px] text-[var(--ink-primary)]">
                                         {formatTipoVinculoCria(
@@ -1695,7 +1746,13 @@ export function ConsultasClient({
                                 className="flex items-center justify-between rounded-xl bg-[var(--tile-sand)] px-3 py-2"
                               >
                                 <span className="font-mono-meta font-semibold text-[var(--ink-primary)]">
-                                  Cria {formatShortAnimalId(dm.cria_id)} ·{' '}
+                                  Cria{' '}
+                                  {formatAnimalCode({
+                                    codigo_identificacao:
+                                      dm.cria_codigo_identificacao,
+                                    id: dm.cria_id,
+                                  })}{' '}
+                                  ·{' '}
                                   {formatSexoLabel(dm.cria_sexo)}
                                 </span>
                                 <span className="font-mono-meta text-[var(--ink-secondary)]">
@@ -1812,7 +1869,7 @@ export function ConsultasClient({
                                 <p className="font-mono-meta mt-1 text-[11px] text-[var(--ink-secondary)]">
                                   Aplicada em{' '}
                                   {formatIsoDatePtBr(vac.data_aplicacao)} ·
-                                  Registro {formatShortAnimalId(vac.id)} ·{' '}
+                                  Registro {formatShortEventId(vac.id)} ·{' '}
                                   {vac.operador_nome ?? 'Operador'}
                                 </p>
                                 {vac.status === 'RETIFICADA' && (
@@ -1822,7 +1879,7 @@ export function ConsultasClient({
                                     {vac.corrigido_por_nome ?? 'Operador'} em{' '}
                                     {formatDateTimePtBr(vac.corrigido_em)}
                                     {vac.substituida_por_id
-                                      ? ` · Substituída por ${formatShortAnimalId(vac.substituida_por_id)}`
+                                      ? ` · Substituída por ${formatShortEventId(vac.substituida_por_id)}`
                                       : ''}
                                   </p>
                                 )}

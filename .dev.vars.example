@@ -1,0 +1,7 @@
+# Ambiente local para preview com Wrangler / OpenNext Cloudflare (`pnpm run preview`)
+# Copie para `.dev.vars` (nunca versione `.dev.vars` com segredos reais).
+NEXTJS_ENV=development
+NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_sua_chave_publicavel
+NEXT_PUBLIC_SITE_URL=http://localhost:8787
+SUPABASE_SECRET_KEY=sb_secret_sua_chave_secreta_apenas_servidor

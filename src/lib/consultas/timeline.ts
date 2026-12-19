@@ -1,9 +1,10 @@
 import {
+  formatAnimalCode,
   formatCategoriaLabel,
   formatIsoDatePtBr,
   formatMesAnoMatriz,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   type RastreabilidadeAnimalDetalhe,
 } from '@/lib/consultas/types'
 
@@ -211,7 +212,7 @@ export function buildAnimalTimeline(
         tipo: 'MATRIZ',
         titulo: `Promoção automática para Matriz nº ${animal.numero_matriz}`,
         subtitulo: `Competência ${formatMesAnoMatriz(animal.mes_matriz, animal.ano_matriz)}`,
-        detalhe: `Promovida no 1º parto (#${promoParto.id.slice(0, 8).toUpperCase()}) mantendo UUID permanente.`,
+        detalhe: `Promovida no 1º parto (#${promoParto.id.slice(0, 8).toUpperCase()}) mantendo identificação permanente (${formatAnimalCode(animal)}).`,
         badge: `Matriz nº ${animal.numero_matriz}`,
         badgeBg: 'var(--tile-mint)',
         badgeColor: 'var(--status-success)',
@@ -332,7 +333,7 @@ export function buildAnimalTimeline(
       causalRank: 32,
       recordedAt: dm.created_at,
       tipo: 'DESMAME',
-      titulo: `Desmame da cria ${formatShortAnimalId(dm.cria_id)}`,
+      titulo: `Desmame da cria ${formatAnimalCode({ codigo_identificacao: dm.cria_codigo_identificacao, id: dm.cria_id })}`,
       subtitulo: `Operador: ${dm.operador_nome ?? 'Operador'}`,
       detalhe: `Cria ${formatSexoLabel(dm.cria_sexo)} desmamada sem alterar a categoria da matriz.`,
       badge: 'Desmame cria',
@@ -383,7 +384,7 @@ export function buildAnimalTimeline(
     const parts = parseIsoDateParts(vac.data_aplicacao)
     const detalheVac =
       vac.status === 'RETIFICADA'
-        ? `Retificada${vac.motivo_correcao ? `: ${vac.motivo_correcao}` : ''}${vac.substituida_por_id ? ` · Substituída por ${formatShortAnimalId(vac.substituida_por_id)}` : ''}`
+        ? `Retificada${vac.motivo_correcao ? `: ${vac.motivo_correcao}` : ''}${vac.substituida_por_id ? ` · Substituída por ${formatShortEventId(vac.substituida_por_id)}` : ''}`
         : vac.confirmou_duplicidade_mesmo_dia
           ? 'Dose adicional confirmada no mesmo dia'
           : 'Aplicação vigente no histórico sanitário'

@@ -25,16 +25,18 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
+  formatAnimalCode,
   formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,
   formatOrigemLabel,
   formatSexoLabel,
-  formatShortAnimalId,
+  formatShortEventId,
   getTodayIsoDate,
   isDuplicidadeMesmoDiaError,
   mapVacinacaoError,
+  matchesAnimalCodeQuery,
   validateDataAplicacao,
   validateMotivoCorrecao,
 } from '@/lib/vacinacoes/validation'
@@ -257,19 +259,19 @@ export function VacinacoesClient({
   ): string {
     if (!animal) {
       return fallbackId
-        ? formatShortAnimalId(fallbackId)
+        ? formatAnimalCode(fallbackId)
         : 'Animal não localizado'
     }
     if (animal.categoria === 'MATRIZ' && animal.numero_matriz != null) {
-      return `Matriz nº ${animal.numero_matriz} · ${formatShortAnimalId(animal.id)}`
+      return `Matriz nº ${animal.numero_matriz} · ${formatAnimalCode(animal)}`
     }
-    return formatShortAnimalId(animal.id)
+    return formatAnimalCode(animal)
   }
 
   function getMaeLabel(maeId: string | null): string {
     if (!maeId) return 'Sem referência materna'
     const mae = animalMap.get(maeId)
-    if (!mae) return formatShortAnimalId(maeId)
+    if (!mae) return formatAnimalCode(maeId)
     return getAnimalDisplayTitle(mae)
   }
 
@@ -298,7 +300,7 @@ export function VacinacoesClient({
 
   function getOperadorName(operadorId: string | null): string {
     if (!operadorId) return '—'
-    return operadorMap.get(operadorId)?.nome ?? formatShortAnimalId(operadorId)
+    return operadorMap.get(operadorId)?.nome ?? formatShortEventId(operadorId)
   }
 
   const filteredAnimais = useMemo(() => {
@@ -314,7 +316,6 @@ export function VacinacoesClient({
         return false
       }
       if (!q) return true
-      const shortId = formatShortAnimalId(a.id).toLowerCase()
       const pastoObj = pastoMap.get(a.pasto_id)
       const pasto = pastoObj
         ? `${pastoObj.nome} · ${pastoObj.fazenda}`.toLowerCase()
@@ -327,19 +328,17 @@ export function VacinacoesClient({
       const mae = a.mae_id ? animalMap.get(a.mae_id) : null
       const maeLabel = mae
         ? (mae.categoria === 'MATRIZ' && mae.numero_matriz != null
-            ? `matriz nº ${mae.numero_matriz} · ${formatShortAnimalId(mae.id)}`
-            : formatShortAnimalId(mae.id)
+            ? `matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
+            : formatAnimalCode(mae)
           ).toLowerCase()
-        : a.mae_id
-          ? formatShortAnimalId(a.mae_id).toLowerCase()
-          : ''
+        : ''
       return (
-        shortId.includes(q) ||
-        a.id.toLowerCase().includes(q) ||
+        matchesAnimalCodeQuery(a.codigo_identificacao, q) ||
         matrizNum.includes(q) ||
         pasto.includes(q) ||
         raca.includes(q) ||
-        maeLabel.includes(q)
+        maeLabel.includes(q) ||
+        (mae != null && matchesAnimalCodeQuery(mae.codigo_identificacao, q))
       )
     })
   }, [
@@ -371,31 +370,34 @@ export function VacinacoesClient({
         return false
       }
       if (!q) return true
-      const regShort = formatShortAnimalId(ap.id).toLowerCase()
+      const regShort = formatShortEventId(ap.id).toLowerCase()
       const animalLabel = animal
         ? (animal.categoria === 'MATRIZ' && animal.numero_matriz != null
-            ? `matriz nº ${animal.numero_matriz} matriz ${animal.numero_matriz} · ${formatShortAnimalId(animal.id)}`
-            : formatShortAnimalId(animal.id)
+            ? `matriz nº ${animal.numero_matriz} matriz ${animal.numero_matriz} · ${formatAnimalCode(animal)}`
+            : formatAnimalCode(animal)
           ).toLowerCase()
-        : formatShortAnimalId(ap.animal_id).toLowerCase()
+        : formatAnimalCode(ap.animal_id).toLowerCase()
       const mae = animal?.mae_id ? animalMap.get(animal.mae_id) : null
       const maeLabel = mae
         ? (mae.categoria === 'MATRIZ' && mae.numero_matriz != null
-            ? `matriz nº ${mae.numero_matriz}`
-            : formatShortAnimalId(mae.id)
+            ? `matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
+            : formatAnimalCode(mae)
           ).toLowerCase()
         : ''
       const vacinaNome = (vacinaMap.get(ap.vacina_id)?.nome ?? '').toLowerCase()
       const opNome = (
         operadorMap.get(ap.operador_id)?.nome ??
-        formatShortAnimalId(ap.operador_id)
+        formatShortEventId(ap.operador_id)
       ).toLowerCase()
       const motivo = (ap.motivo_correcao ?? '').toLowerCase()
       return (
         regShort.includes(q) ||
         ap.id.toLowerCase().includes(q) ||
         animalLabel.includes(q) ||
+        (animal != null &&
+          matchesAnimalCodeQuery(animal.codigo_identificacao, q)) ||
         maeLabel.includes(q) ||
+        (mae != null && matchesAnimalCodeQuery(mae.codigo_identificacao, q)) ||
         vacinaNome.includes(q) ||
         opNome.includes(q) ||
         motivo.includes(q)
@@ -1095,8 +1097,8 @@ export function VacinacoesClient({
               }}
               placeholder={
                 activeTab === 'animais'
-                  ? 'Buscar por ID, nº matriz, mãe, raça ou pasto...'
-                  : 'Buscar por ID, matriz, vacina, operador...'
+                  ? 'Buscar por ID (#M00001), nº matriz, mãe, raça ou pasto...'
+                  : 'Buscar por ID (#M00001), matriz, vacina, operador...'
               }
               aria-label="Pesquisar registros de vacinação"
               className="input-well h-9 pl-10 text-xs"
@@ -1296,7 +1298,7 @@ export function VacinacoesClient({
                     >
                       <td className="py-3 pr-3">
                         <div className="font-mono-meta text-xs font-semibold text-[var(--ink-primary)]">
-                          {formatShortAnimalId(ap.id)}
+                          {formatShortEventId(ap.id)}
                         </div>
                         <span
                           className="status-pill mt-1 text-[10px]"
@@ -1349,7 +1351,7 @@ export function VacinacoesClient({
                           <div className="text-[11px] text-[var(--status-danger)]">
                             Motivo: {ap.motivo_correcao}
                             {ap.substituida_por_id
-                              ? ` · Substituída por ${formatShortAnimalId(ap.substituida_por_id)}`
+                              ? ` · Substituída por ${formatShortEventId(ap.substituida_por_id)}`
                               : ''}
                           </div>
                         )}
@@ -1449,12 +1451,12 @@ export function VacinacoesClient({
                   {getAnimalDisplayTitle(drawerAnimal)}
                 </h2>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
-                    UUID {drawerAnimal.id}
+                  <span className="font-mono-meta text-xs font-semibold text-[var(--ink-secondary)]">
+                    ID {formatAnimalCode(drawerAnimal)}
                   </span>
                   <button
                     type="button"
-                    onClick={() => copyFullId(drawerAnimal.id)}
+                    onClick={() => copyFullId(formatAnimalCode(drawerAnimal))}
                     className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--tile-sand)]"
                   >
                     {copiedId ? (
@@ -1465,7 +1467,7 @@ export function VacinacoesClient({
                     ) : (
                       <>
                         <Copy className="h-3 w-3" />
-                        <span>Copiar UUID</span>
+                        <span>Copiar ID</span>
                       </>
                     )}
                   </button>
@@ -1594,7 +1596,7 @@ export function VacinacoesClient({
                               <strong className="text-[var(--ink-primary)]">
                                 {formatIsoDatePtBr(ap.data_aplicacao)}
                               </strong>{' '}
-                              · Registro {formatShortAnimalId(ap.id)}
+                              · Registro {formatShortEventId(ap.id)}
                             </p>
                             <p className="font-mono-meta mt-0.5 text-[11px] text-[var(--ink-muted)]">
                               Operador: {getOperadorName(ap.operador_id)} em{' '}
@@ -1616,7 +1618,7 @@ export function VacinacoesClient({
                                   <span>
                                     {' '}
                                     · Substituída por{' '}
-                                    {formatShortAnimalId(ap.substituida_por_id)}
+                                    {formatShortEventId(ap.substituida_por_id)}
                                   </span>
                                 )}
                               </div>
@@ -1895,7 +1897,7 @@ export function VacinacoesClient({
                   id="modal-corrigir-vacina-title"
                   className="font-display mt-1 text-xl font-extrabold text-[var(--ink-primary)]"
                 >
-                  Retificar aplicação {formatShortAnimalId(modal.aplicacao.id)}
+                  Retificar aplicação {formatShortEventId(modal.aplicacao.id)}
                 </h2>
               </div>
               <button
