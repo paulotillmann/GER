@@ -1,5 +1,6 @@
 import {
   formatAnimalCode,
+  formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatOrigemLabel,
@@ -9,12 +10,19 @@ import {
   stripAnimalCodePrefix,
 } from '@/lib/animais/validation'
 import {
+  calculateAgeInMonths,
+  formatAgeInMonths,
+} from '@/lib/desmames/validation'
+import {
   formatIsoDatePtBr,
   getTodayIsoDate,
 } from '@/lib/nascimentos/validation'
 
 export {
+  calculateAgeInMonths,
+  formatAgeInMonths,
   formatAnimalCode,
+  formatBirthDayMonth,
   formatCategoriaLabel,
   formatDateTimePtBr,
   formatIsoDatePtBr,

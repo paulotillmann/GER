@@ -26,6 +26,7 @@ export default async function VacinacoesPage() {
     supabase
       .from('animais')
       .select('*')
+      .eq('ativo', true)
       .order('numero_matriz', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: false }),
     supabase.rpc('ger_listar_vacinas_seletor_vacinacoes'),

@@ -21,11 +21,16 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
+  calculateAgeInMonths,
+  formatAgeInMonths,
+  formatAnimalBirthSummary,
   formatAnimalCode,
-  formatBirthDayMonth,
   formatDateTimePtBr,
   formatIsoDatePtBr,
+  formatMaeOptionLabel,
   formatOrigemLabel,
+  formatPastoOptionLabel,
+  formatRacaOptionName,
   formatSexoLabel,
   formatShortEventId,
   getTodayIsoDate,
@@ -56,9 +61,8 @@ interface DesmamesClientProps {
   initialError?: string | null
 }
 
-type ActiveTab = 'ao_pe' | 'desmames' | 'solteiros'
+type ActiveTab = 'ao_pe' | 'desmames'
 type OrigemFilter = 'TODAS' | 'NASCIMENTO' | 'LEGADO'
-type OrigemSolteiroFilter = 'TODOS' | 'DESMAMADOS' | 'LEGAIS_INICIAIS'
 type SexoFilter = 'TODOS' | 'F' | 'M'
 type DesmameSortField = 'data_desmame' | 'created_at'
 type SortDirection = 'asc' | 'desc'
@@ -106,8 +110,6 @@ export function DesmamesClient({
   const [activeTab, setActiveTab] = useState<ActiveTab>('ao_pe')
   const [sexoFilter, setSexoFilter] = useState<SexoFilter>('TODOS')
   const [origemFilter, setOrigemFilter] = useState<OrigemFilter>('TODAS')
-  const [origemSolteiroFilter, setOrigemSolteiroFilter] =
-    useState<OrigemSolteiroFilter>('TODOS')
   const [racaFilter, setRacaFilter] = useState<string>('TODAS')
   const [pastoFilter, setPastoFilter] = useState<string>('TODOS')
   const [search, setSearch] = useState('')
@@ -176,21 +178,15 @@ export function DesmamesClient({
   const metrics = useMemo(() => {
     const totalBezerrosAoPe = bezerros.length
     const totalDesmames = desmames.length
-    const totalSolteiros = solteiros.length
     const matrizesComCria = maes.filter(
       (m) => m.categoria === 'MATRIZ' && m.com_bezerro_ao_pe
-    ).length
-    const solteirosDesmamados = solteiros.filter((s) =>
-      desmameByCriaId.has(s.id)
     ).length
     return {
       totalBezerrosAoPe,
       totalDesmames,
-      totalSolteiros,
-      solteirosDesmamados,
       matrizesComCria,
     }
-  }, [bezerros, desmames, solteiros, maes, desmameByCriaId])
+  }, [bezerros, desmames, maes])
 
   const selectedModalCria = useMemo(
     () => (formCriaId ? (bezerros.find((b) => b.id === formCriaId) ?? null) : null),
@@ -214,27 +210,15 @@ export function DesmamesClient({
   )
 
   function getRacaName(racaId: string): string {
-    const r = racaMap.get(racaId)
-    if (!r) return 'Raça não localizada'
-    return r.ativo ? r.nome : `${r.nome} (Inativa)`
+    return formatRacaOptionName(racaMap.get(racaId))
   }
 
   function getPastoLabel(pastoId: string): string {
-    const p = pastoMap.get(pastoId)
-    if (!p) return 'Pasto não localizado'
-    return p.ativo
-      ? `${p.nome} · ${p.fazenda}`
-      : `${p.nome} · ${p.fazenda} (Inativo)`
+    return formatPastoOptionLabel(pastoMap.get(pastoId))
   }
 
   function getMaeLabel(maeId: string | null): string {
-    if (!maeId) return 'Desconhecida (legado)'
-    const mae = maeMap.get(maeId)
-    if (!mae) return formatAnimalCode(maeId)
-    if (mae.categoria === 'MATRIZ' && mae.numero_matriz != null) {
-      return `Matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
-    }
-    return `Solteira ${formatAnimalCode(mae)}`
+    return formatMaeOptionLabel(maeId, maeId ? maeMap.get(maeId) : undefined)
   }
 
   function getAnimalCodeById(animalId: string): string {
@@ -242,18 +226,15 @@ export function DesmamesClient({
     return found ? formatAnimalCode(found) : formatAnimalCode(animalId)
   }
 
+  const todayIso = useMemo(() => getTodayIsoDate(), [])
+
+  function getAnimalAgeMonths(animalId: string): number | null {
+    const origemParto = origemByCriaId.get(animalId)
+    return calculateAgeInMonths(origemParto?.data_parto, todayIso)
+  }
+
   function getAnimalBirthDisplay(animal: AnimalRow): string {
-    const origemParto = origemByCriaId.get(animal.id)
-    if (origemParto) {
-      return `${formatIsoDatePtBr(origemParto.data_parto)} (Parto ${formatShortEventId(origemParto.parto_id)})`
-    }
-    const parcial = formatBirthDayMonth(
-      animal.dia_nascimento,
-      animal.mes_nascimento
-    )
-    return parcial === 'Não informado'
-      ? 'Desconhecido (sem data inventada)'
-      : `${parcial} (sem ano — legado)`
+    return formatAnimalBirthSummary(animal, origemByCriaId.get(animal.id))
   }
 
   const filteredBezerros = useMemo(() => {
@@ -350,46 +331,8 @@ export function DesmamesClient({
     pastoMap,
   ])
 
-  const filteredSolteiros = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return solteiros.filter((s) => {
-      const desmame = desmameByCriaId.get(s.id) ?? null
-      if (sexoFilter !== 'TODOS' && s.sexo !== sexoFilter) return false
-      if (origemSolteiroFilter === 'DESMAMADOS' && !desmame) return false
-      if (origemSolteiroFilter === 'LEGAIS_INICIAIS' && desmame) return false
-      if (racaFilter !== 'TODAS' && s.raca_id !== racaFilter) return false
-      if (pastoFilter !== 'TODOS' && s.pasto_id !== pastoFilter) return false
-      if (!q) return true
-      const maeTxt = getMaeLabel(s.mae_id).toLowerCase()
-      const racaTxt = getRacaName(s.raca_id).toLowerCase()
-      const pastoTxt = getPastoLabel(s.pasto_id).toLowerCase()
-      return (
-        matchesAnimalCodeQuery(s.codigo_identificacao, q) ||
-        maeTxt.includes(q) ||
-        racaTxt.includes(q) ||
-        pastoTxt.includes(q)
-      )
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    solteiros,
-    desmameByCriaId,
-    sexoFilter,
-    origemSolteiroFilter,
-    racaFilter,
-    pastoFilter,
-    search,
-    maeMap,
-    racaMap,
-    pastoMap,
-  ])
-
   const activeListLength =
-    activeTab === 'ao_pe'
-      ? filteredBezerros.length
-      : activeTab === 'desmames'
-        ? filteredDesmames.length
-        : filteredSolteiros.length
+    activeTab === 'ao_pe' ? filteredBezerros.length : filteredDesmames.length
 
   const totalPages = Math.max(1, Math.ceil(activeListLength / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -403,11 +346,6 @@ export function DesmamesClient({
     const start = (safePage - 1) * PAGE_SIZE
     return filteredDesmames.slice(start, start + PAGE_SIZE)
   }, [filteredDesmames, safePage])
-
-  const paginatedSolteiros = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE
-    return filteredSolteiros.slice(start, start + PAGE_SIZE)
-  }, [filteredSolteiros, safePage])
 
   const selectedDrawerAnimal =
     drawer?.kind === 'animal'
@@ -625,10 +563,10 @@ export function DesmamesClient({
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1">
-            DESMAME E GADO SOLTEIRO · TRANSIÇÃO DE CICLO DE VIDA (SPEC-06)
+            DESMAMES · TRANSIÇÃO DE CICLO DE VIDA
           </p>
           <h1 className="font-display text-[32px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
-            Desmame e Gado Solteiro
+            Desmames
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             Registre o desmame de bezerros ao pé para a categoria{' '}
@@ -710,7 +648,7 @@ export function DesmamesClient({
       )}
 
       {/* KPIs */}
-      <section className="grid grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <article
           className="flex flex-col justify-between gap-1 rounded-[18px] border border-[rgba(30,74,61,0.08)] px-4 py-3"
           style={{ background: 'var(--tile-butter)' }}
@@ -733,21 +671,7 @@ export function DesmamesClient({
             {metrics.totalDesmames}
           </div>
           <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            Eventos auditados na SPEC-06
-          </p>
-        </article>
-
-        <article
-          className="flex flex-col justify-between gap-1 rounded-[18px] border border-[rgba(30,74,61,0.08)] px-4 py-3"
-          style={{ background: 'var(--tile-peach)' }}
-        >
-          <span className="eyebrow">GADO SOLTEIRO</span>
-          <div className="font-num text-[32px] text-[var(--ink-primary)]">
-            {metrics.totalSolteiros}
-          </div>
-          <p className="font-mono-meta text-xs text-[var(--ink-secondary)]">
-            {metrics.solteirosDesmamados} desmamado(s) ·{' '}
-            {metrics.totalSolteiros - metrics.solteirosDesmamados} inicial(is)
+            Eventos auditados
           </p>
         </article>
 
@@ -795,21 +719,10 @@ export function DesmamesClient({
             >
               Desmames registrados ({desmames.length})
             </button>
-            <button
-              type="button"
-              onClick={() => handleTabChange('solteiros')}
-              className={`cursor-pointer border-b-2 pb-2.5 text-sm font-bold transition ${
-                activeTab === 'solteiros'
-                  ? 'border-[var(--accent-primary)] text-[var(--ink-primary)]'
-                  : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              Gado solteiro ({solteiros.length})
-            </button>
           </div>
 
           <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
-            O desmame preserva ID permanente, mãe e pasto atual (transferências na SPEC-07)
+            O desmame preserva ID permanente, mãe e pasto atual
           </span>
         </nav>
 
@@ -850,39 +763,19 @@ export function DesmamesClient({
               )
             })}
 
-            {activeTab !== 'solteiros' ? (
-              <select
-                aria-label="Filtrar por origem"
-                value={origemFilter}
-                onChange={(e) => {
-                  setOrigemFilter(e.target.value as OrigemFilter)
-                  setPage(1)
-                }}
-                className="h-8 rounded-full border border-[rgba(30,74,61,0.16)] bg-white px-3 text-xs font-medium text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-              >
-                <option value="TODAS">Todas as origens</option>
-                <option value="NASCIMENTO">Parto / Nascimento</option>
-                <option value="LEGADO">Cadastro inicial (Legado)</option>
-              </select>
-            ) : (
-              <select
-                aria-label="Filtrar solteiros por transição"
-                value={origemSolteiroFilter}
-                onChange={(e) => {
-                  setOrigemSolteiroFilter(
-                    e.target.value as OrigemSolteiroFilter
-                  )
-                  setPage(1)
-                }}
-                className="h-8 rounded-full border border-[rgba(30,74,61,0.16)] bg-white px-3 text-xs font-medium text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-              >
-                <option value="TODOS">Todos os solteiros</option>
-                <option value="DESMAMADOS">Desmamados (SPEC-06)</option>
-                <option value="LEGAIS_INICIAIS">
-                  Solteiros iniciais (sem desmame)
-                </option>
-              </select>
-            )}
+            <select
+              aria-label="Filtrar por origem"
+              value={origemFilter}
+              onChange={(e) => {
+                setOrigemFilter(e.target.value as OrigemFilter)
+                setPage(1)
+              }}
+              className="h-8 rounded-full border border-[rgba(30,74,61,0.16)] bg-white px-3 text-xs font-medium text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            >
+              <option value="TODAS">Todas as origens</option>
+              <option value="NASCIMENTO">Parto / Nascimento</option>
+              <option value="LEGADO">Cadastro inicial (Legado)</option>
+            </select>
 
             <select
               aria-label="Filtrar por raça"
@@ -961,6 +854,7 @@ export function DesmamesClient({
                     <th className="py-3 pr-3">Ref. Materna</th>
                     <th className="py-3 pr-3">Sexo / Raça</th>
                     <th className="py-3 pr-3">Nascimento</th>
+                    <th className="py-3 pr-3">Idade (meses)</th>
                     <th className="py-3 pr-3">Origem</th>
                     <th className="py-3 pr-3">Pasto atual</th>
                     <th className="py-3 text-right">Ações</th>
@@ -969,6 +863,7 @@ export function DesmamesClient({
                 <tbody className="divide-y divide-[rgba(30,74,61,0.08)]">
                   {paginatedBezerros.map((b) => {
                     const origemParto = origemByCriaId.get(b.id) ?? null
+                    const ageMonths = getAnimalAgeMonths(b.id)
                     const pastoInfo = pastoMap.get(b.pasto_id) ?? null
                     return (
                       <tr
@@ -997,17 +892,26 @@ export function DesmamesClient({
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">
                           {origemParto ? (
-                            <div className="flex flex-col">
-                              <span className="font-mono-meta font-semibold text-[var(--ink-primary)]">
-                                {formatIsoDatePtBr(origemParto.data_parto)}
-                              </span>
-                              <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                                Parto {formatShortEventId(origemParto.parto_id)}
-                              </span>
-                            </div>
+                            <span className="font-mono-meta font-semibold text-[var(--ink-primary)]">
+                              {formatIsoDatePtBr(origemParto.data_parto)}
+                            </span>
                           ) : (
                             <span className="font-mono-meta text-[var(--ink-secondary)]">
                               {getAnimalBirthDisplay(b)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          {ageMonths !== null ? (
+                            <span className="font-mono-meta inline-flex items-center rounded-full bg-[var(--tile-butter)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-primary)]">
+                              {formatAgeInMonths(ageMonths)}
+                            </span>
+                          ) : (
+                            <span
+                              className="font-mono-meta text-[var(--ink-muted)]"
+                              title="Idade indisponível: animal sem data completa de nascimento"
+                            >
+                              —
                             </span>
                           )}
                         </td>
@@ -1200,101 +1104,6 @@ export function DesmamesClient({
             </div>
           ))}
 
-        {/* ABA 3: Gado solteiro */}
-        {activeTab === 'solteiros' &&
-          (paginatedSolteiros.length === 0 ? (
-            <div className="rounded-[18px] border border-dashed border-[rgba(30,74,61,0.2)] bg-[var(--tile-sand)] p-10 text-center">
-              <p className="font-display text-base font-bold text-[var(--ink-primary)]">
-                Nenhum animal na categoria Solteiro encontrado
-              </p>
-              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                Ajuste os filtros ou registre um novo desmame.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold tracking-[0.06em] text-[var(--ink-muted)] uppercase">
-                    <th className="py-3 pr-4">Identificação (ID)</th>
-                    <th className="py-3 pr-4">Sexo</th>
-                    <th className="py-3 pr-4">Raça</th>
-                    <th className="py-3 pr-4">Ref. Materna</th>
-                    <th className="py-3 pr-4">Transição / Desmame</th>
-                    <th className="py-3 pr-4">Pasto atual</th>
-                    <th className="py-3 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[rgba(30,74,61,0.08)]">
-                  {paginatedSolteiros.map((s) => {
-                    const desmame = desmameByCriaId.get(s.id) ?? null
-                    return (
-                      <tr
-                        key={s.id}
-                        className="hover:bg-[rgba(239,232,220,0.45)]"
-                      >
-                        <td className="py-3.5 pr-4 whitespace-nowrap">
-                          <div className="flex flex-col">
-                            <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                              {formatAnimalCode(s)}
-                            </span>
-                            <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                              {formatOrigemLabel(s.origem_cadastro)}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="py-3.5 pr-4 whitespace-nowrap">
-                          <span className="font-mono-meta rounded-full bg-[var(--tile-sky)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-primary)]">
-                            {formatSexoLabel(s.sexo)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 pr-4">
-                          <span className="font-medium text-[var(--ink-primary)]">
-                            {getRacaName(s.raca_id)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 pr-4 whitespace-nowrap">
-                          <span className="font-mono-meta text-xs font-semibold text-[var(--ink-primary)]">
-                            {getMaeLabel(s.mae_id)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 pr-4 whitespace-nowrap">
-                          {desmame ? (
-                            <span className="status-pill bg-[var(--tile-mint)] text-[var(--status-success)]">
-                              Desmamado em{' '}
-                              {formatIsoDatePtBr(desmame.data_desmame)}
-                            </span>
-                          ) : (
-                            <span className="font-mono-meta rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs text-[var(--ink-secondary)]">
-                              Solteiro inicial (SPEC-03)
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 pr-4">
-                          <span className="inline-flex items-center rounded-full bg-[var(--tile-sand)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)]">
-                            {getPastoLabel(s.pasto_id)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDrawer({ kind: 'animal', animalId: s.id })
-                            }
-                            className="btn-outline inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-xs"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>Ficha</span>
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ))}
-
         {/* Paginação compartilhada */}
         {activeListLength > 0 && (
           <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
@@ -1342,7 +1151,7 @@ export function DesmamesClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">FICHA DO ANIMAL · SPEC-06</p>
+                <p className="eyebrow">FICHA DO ANIMAL</p>
                 <h2
                   id="drawer-animal-desmame-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1427,6 +1236,14 @@ export function DesmamesClient({
                   <p className="font-mono-meta mt-1 font-semibold text-[var(--ink-primary)]">
                     {getAnimalBirthDisplay(selectedDrawerAnimal)}
                   </p>
+                  {(() => {
+                    const ageMonths = getAnimalAgeMonths(selectedDrawerAnimal.id)
+                    return ageMonths !== null ? (
+                      <p className="font-mono-meta mt-0.5 text-xs text-[var(--ink-secondary)]">
+                        Idade atual: {formatAgeInMonths(ageMonths)}
+                      </p>
+                    ) : null
+                  })()}
                 </div>
                 <div className="col-span-2">
                   <span className="eyebrow text-[11px]">VÍNCULO MATERNO</span>
@@ -1447,7 +1264,7 @@ export function DesmamesClient({
                   <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                     {selectedDrawerAnimal.sexo === 'M'
                       ? 'Não aplicável: machos nunca recebem número próprio de matriz.'
-                      : 'Sem numeração própria nesta fase; fêmeas solteiras somente recebem número ao parir pela primeira vez (SPEC-05).'}
+                      : 'Sem numeração própria nesta fase; fêmeas solteiras somente recebem número ao parir pela primeira vez.'}
                   </p>
                 </div>
               </div>
@@ -1480,8 +1297,7 @@ export function DesmamesClient({
                       ) : (
                         <p>
                           Animal cadastrado diretamente na categoria Solteiro
-                          (origem inicial SPEC-03, sem evento de desmame
-                          posterior).
+                          (origem inicial, sem evento de desmame posterior).
                         </p>
                       )}
                     </div>
@@ -1519,7 +1335,7 @@ export function DesmamesClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">DETALHES DO DESMAME · SPEC-06</p>
+                <p className="eyebrow">DETALHES DO DESMAME</p>
                 <h2
                   id="drawer-desmame-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1721,6 +1537,14 @@ export function DesmamesClient({
                     </span>
                     <span className="font-mono-meta text-[var(--ink-secondary)]">
                       Nasc.: {getAnimalBirthDisplay(selectedModalCria)}
+                      {(() => {
+                        const ageMonths = getAnimalAgeMonths(
+                          selectedModalCria.id
+                        )
+                        return ageMonths !== null
+                          ? ` · ${formatAgeInMonths(ageMonths)}`
+                          : ''
+                      })()}
                     </span>
                   </div>
                   <p className="text-[var(--ink-secondary)]">

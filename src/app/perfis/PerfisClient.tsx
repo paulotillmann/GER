@@ -210,7 +210,7 @@ export function PerfisClient({
       {/* Banner da Tela */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">AUTORIZAÇÃO POR TELA · SPEC-01</p>
+          <p className="eyebrow mb-1">AUTORIZAÇÃO POR TELA</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Perfis e Permissões
           </h1>
@@ -260,7 +260,7 @@ export function PerfisClient({
             {configurableScreens.length}
           </div>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Módulos futuros permanecem ocultos até sua SPEC
+            Apenas módulos habilitados são exibidos
           </span>
         </article>
 

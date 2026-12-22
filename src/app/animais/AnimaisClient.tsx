@@ -517,7 +517,7 @@ export function AnimaisClient({
       {/* Banner da Tela */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">REBANHO E IDENTIFICAÇÃO · SPEC-03</p>
+          <p className="eyebrow mb-1">REBANHO E IDENTIFICAÇÃO</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Cadastro de Animais
           </h1>
@@ -607,7 +607,7 @@ export function AnimaisClient({
             {counts.solteiros}
           </div>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Cadastro inicial disponível na SPEC-03
+            Cadastro inicial disponível
           </span>
         </button>
 
@@ -664,7 +664,7 @@ export function AnimaisClient({
             {counts.bezerros}
           </div>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Partos e crias legadas em /nascimentos (SPEC-05)
+            Partos e crias legadas na tela de Nascimentos
           </span>
         </button>
       </section>
@@ -1031,7 +1031,7 @@ export function AnimaisClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">FICHA INDIVIDUAL DO ANIMAL · SPEC-03</p>
+                <p className="eyebrow">FICHA INDIVIDUAL DO ANIMAL</p>
                 <h2
                   id="ficha-animal-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1134,7 +1134,7 @@ export function AnimaisClient({
                               ? ` (desde ${String(selectedAnimal.mes_matriz).padStart(2, '0')}/${selectedAnimal.ano_matriz})`
                               : ''
                           }`
-                        : 'Sem número próprio (atribuído na promoção por primeiro parto — SPEC-05).'}
+                        : 'Sem número próprio (atribuído na promoção por primeiro parto).'}
                   </p>
                 </div>
               </div>
@@ -1219,8 +1219,7 @@ export function AnimaisClient({
                 <strong>Proteção de integridade:</strong> Categoria, pasto
                 atual, sexo, vínculo materno e numeração de matriz não podem ser
                 alterados diretamente por edição genérica. Essas mudanças
-                ocorrem exclusivamente pelos fluxos operacionais (SPECs 04 a
-                07).
+                ocorrem exclusivamente pelos fluxos operacionais do sistema.
               </div>
 
               <div className="font-mono-meta grid grid-cols-2 gap-3 text-[11px] text-[var(--ink-muted)]">
@@ -1265,7 +1264,7 @@ export function AnimaisClient({
           <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[540px] flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
               <div>
-                <p className="eyebrow">IDENTIFICAÇÃO DE ANIMAIS · SPEC-03</p>
+                <p className="eyebrow">IDENTIFICAÇÃO DE ANIMAIS</p>
                 <h2
                   id="modal-animal-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"

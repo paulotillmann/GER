@@ -12,6 +12,7 @@ export interface PastureLoadResult {
   totalCount: number
   motherNumbers: Map<string, number | null>
   motherCodes: Map<string, string | null>
+  calfBirthDates: Map<string, string>
   elapsedMs: number
 }
 
@@ -45,6 +46,7 @@ export async function fetchAnimalsByPasture(
     .from('animais')
     .select('*', { count: 'exact' })
     .eq('pasto_id', pastoId)
+    .eq('ativo', true)
     .order('numero_matriz', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false })
     .range(0, PASTURE_FETCH_CHUNK_SIZE - 1)
@@ -62,6 +64,7 @@ export async function fetchAnimalsByPasture(
       totalCount: 0,
       motherNumbers: new Map(),
       motherCodes: new Map(),
+      calfBirthDates: new Map(),
       elapsedMs: 0,
     }
   }
@@ -91,6 +94,7 @@ export async function fetchAnimalsByPasture(
           totalCount: 0,
           motherNumbers: new Map(),
           motherCodes: new Map(),
+          calfBirthDates: new Map(),
           elapsedMs: 0,
         }
       }
@@ -102,6 +106,7 @@ export async function fetchAnimalsByPasture(
             .from('animais')
             .select('*')
             .eq('pasto_id', pastoId)
+            .eq('ativo', true)
             .order('numero_matriz', { ascending: true, nullsFirst: false })
             .order('created_at', { ascending: false })
             .range(from, to)
@@ -173,6 +178,35 @@ export async function fetchAnimalsByPasture(
     }
   }
 
+  const calfBirthDates = new Map<string, string>()
+  const hasCalvesInPasture = animals.some((a) => a.categoria === 'BEZERRO_AO_PE')
+  if (hasCalvesInPasture && !isStale?.()) {
+    let offset = 0
+    while (!isStale?.()) {
+      const origensRes = await supabase
+        .rpc('ger_listar_origens_nascimento_movimentacoes', {
+          p_pasto_id: pastoId,
+        })
+        .range(offset, offset + PASTURE_FETCH_CHUNK_SIZE - 1)
+
+      if (origensRes.error) {
+        if (origensRes.error.code === '42501') {
+          throw origensRes.error
+        }
+        break
+      }
+
+      const rows = origensRes.data ?? []
+      for (const row of rows) {
+        calfBirthDates.set(row.cria_id, row.data_parto)
+      }
+      if (rows.length < PASTURE_FETCH_CHUNK_SIZE) {
+        break
+      }
+      offset += PASTURE_FETCH_CHUNK_SIZE
+    }
+  }
+
   const finishedAt =
     typeof performance !== 'undefined' ? performance.now() : Date.now()
 
@@ -181,6 +215,7 @@ export async function fetchAnimalsByPasture(
     totalCount: Math.max(animals.length, totalCount),
     motherNumbers,
     motherCodes,
+    calfBirthDates,
     elapsedMs: Math.round((finishedAt - startedAt) * 10) / 10,
   }
 }

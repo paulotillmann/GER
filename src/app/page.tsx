@@ -5,6 +5,7 @@ import {
   Award,
   Beef,
   KeyRound,
+  Layers,
   MapPin,
   SearchCheck,
   Shield,
@@ -44,6 +45,7 @@ export default async function HomePage() {
   const canAccessNascimentos =
     perfil.is_admin || allowedSet.has('NASCIMENTOS')
   const canAccessDesmames = perfil.is_admin || allowedSet.has('DESMAMES')
+  const canAccessSolteiros = perfil.is_admin || allowedSet.has('SOLTEIROS')
   const canAccessMovimentacoes =
     perfil.is_admin || allowedSet.has('MOVIMENTACOES')
   const canAccessVacinacoes = perfil.is_admin || allowedSet.has('VACINACOES')
@@ -57,6 +59,7 @@ export default async function HomePage() {
     matrizesCountRes,
     partosCountRes,
     desmamesCountRes,
+    solteirosCountRes,
     movimentacoesCountRes,
     vacinacoesCountRes,
     consultasResumoRes,
@@ -80,19 +83,30 @@ export default async function HomePage() {
           .eq('ativo', true)
       : Promise.resolve({ count: null }),
     canAccessAnimais
-      ? supabase.from('animais').select('id', { count: 'exact', head: true })
+      ? supabase
+          .from('animais')
+          .select('id', { count: 'exact', head: true })
+          .eq('ativo', true)
       : Promise.resolve({ count: null }),
     canAccessMatrizes
       ? supabase
           .from('animais')
           .select('id', { count: 'exact', head: true })
           .eq('categoria', 'MATRIZ')
+          .eq('ativo', true)
       : Promise.resolve({ count: null }),
     canAccessNascimentos
       ? supabase.from('partos').select('id', { count: 'exact', head: true })
       : Promise.resolve({ count: null }),
     canAccessDesmames
       ? supabase.from('desmames').select('id', { count: 'exact', head: true })
+      : Promise.resolve({ count: null }),
+    canAccessSolteiros
+      ? supabase
+          .from('animais')
+          .select('id', { count: 'exact', head: true })
+          .eq('categoria', 'SOLTEIRO')
+          .eq('ativo', true)
       : Promise.resolve({ count: null }),
     canAccessMovimentacoes
       ? supabase
@@ -174,14 +188,28 @@ export default async function HomePage() {
       ? {
           codigo: 'DESMAMES',
           href: '/desmames',
-          title: 'Desmame e Gado Solteiro',
+          title: 'Desmames',
           description:
-            'Registrar desmame de crias ao pé para gado solteiro preservando histórico e mãe.',
+            'Registrar desmame de crias ao pé preservando histórico, pasto e vínculo materno.',
           count: desmamesCountRes.count ?? 0,
           countLabel: 'desmame(s)',
           tileBg: 'var(--tile-sand)',
           iconBg: 'var(--accent-primary)',
           Icon: Sprout,
+        }
+      : null,
+    canAccessSolteiros
+      ? {
+          codigo: 'SOLTEIROS',
+          href: '/solteiros',
+          title: 'Gado Solteiro',
+          description:
+            'Consultar animais solteiros, idade em meses, vínculo materno, origem e pasto atual.',
+          count: solteirosCountRes.count ?? 0,
+          countLabel: 'solteiro(s)',
+          tileBg: 'var(--tile-butter)',
+          iconBg: 'var(--brasa-verde-pinho)',
+          Icon: Layers,
         }
       : null,
     canAccessMovimentacoes
@@ -267,7 +295,7 @@ export default async function HomePage() {
       <section className="flex items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1">
-            GER · REBANHO, RASTREABILIDADE E GOVERNANÇA (SPEC-09)
+            GER · REBANHO, RASTREABILIDADE E GOVERNANÇA
           </p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Olá, {usuario.nome}
@@ -294,7 +322,7 @@ export default async function HomePage() {
         <section className="bento-card space-y-3 px-5 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow">CONSULTAS &amp; RASTREABILIDADE · SPEC-09</p>
+              <p className="eyebrow">CONSULTAS &amp; RASTREABILIDADE</p>
               <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
                 Visão consolidada do rebanho
               </h2>
@@ -347,7 +375,7 @@ export default async function HomePage() {
         <section className="bento-card space-y-3 px-5 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow">REBANHO E IDENTIFICAÇÃO · SPECs 03–08</p>
+              <p className="eyebrow">REBANHO E IDENTIFICAÇÃO</p>
               <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
                 Módulos de rebanho autorizados
               </h2>
@@ -414,7 +442,7 @@ export default async function HomePage() {
         <section className="bento-card space-y-3 px-5 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow">CADASTROS BÁSICOS · SPEC-02</p>
+              <p className="eyebrow">CADASTROS BÁSICOS</p>
               <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
                 Catálogos operacionais autorizados
               </h2>

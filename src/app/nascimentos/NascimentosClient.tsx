@@ -737,7 +737,7 @@ export function NascimentosClient({
       {/* Banner da Tela */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">NASCIMENTO E BEZERRO AO PÉ · SPEC-05</p>
+          <p className="eyebrow mb-1">NASCIMENTO E BEZERRO AO PÉ</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Nascimentos e Crias ao Pé
           </h1>
@@ -1136,7 +1136,7 @@ export function NascimentosClient({
                         onClick={() => togglePartoSort('data_parto')}
                         className="eyebrow inline-flex cursor-pointer items-center gap-1.5 hover:text-[var(--ink-primary)]"
                       >
-                        <span>Data do parto</span>
+                        <span>Data do Nascimento</span>
                         {renderPartoSortIcon('data_parto')}
                       </button>
                     </th>
@@ -1167,14 +1167,9 @@ export function NascimentosClient({
                         className="transition hover:bg-[rgba(230,221,208,0.28)]"
                       >
                         <td className="py-3.5 pr-4 whitespace-nowrap">
-                          <div className="flex flex-col">
-                            <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
-                              {formatIsoDatePtBr(parto.data_parto)}
-                            </span>
-                            <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-                              Parto {formatShortEventId(parto.id)}
-                            </span>
-                          </div>
+                          <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
+                            {formatIsoDatePtBr(parto.data_parto)}
+                          </span>
                         </td>
                         <td className="py-3.5 pr-4">
                           <span className="font-mono-meta font-semibold text-[var(--ink-primary)]">
@@ -1508,7 +1503,7 @@ export function NascimentosClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">DETALHES DO PARTO · SPEC-05</p>
+                <p className="eyebrow">DETALHES DO PARTO</p>
                 <h2
                   id="drawer-parto-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1662,7 +1657,7 @@ export function NascimentosClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">FICHA DO BEZERRO AO PÉ · SPEC-05</p>
+                <p className="eyebrow">FICHA DO BEZERRO AO PÉ</p>
                 <h2
                   id="drawer-bezerro-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1778,8 +1773,8 @@ export function NascimentosClient({
               <div className="rounded-[16px] border border-[rgba(30,74,61,0.12)] bg-[var(--tile-butter)] p-4 text-xs leading-relaxed text-[var(--ink-primary)]">
                 <strong>Ciclo da cria ao pé:</strong> A referência materna serve
                 apenas para exibição e rastreabilidade — não substitui o ID
-                permanente do animal. O desmame e a mudança para Solteiro pertencem
-                exclusivamente à próxima etapa (SPEC-06).
+                permanente do animal. O desmame e a mudança para Solteiro são
+                realizados na tela de Desmames.
               </div>
             </div>
 
@@ -1807,7 +1802,7 @@ export function NascimentosClient({
           <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[620px] flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
               <div>
-                <p className="eyebrow">PARTO E CRIA AO PÉ · SPEC-05</p>
+                <p className="eyebrow">PARTO E CRIA AO PÉ</p>
                 <h2
                   id="modal-parto-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1929,7 +1924,7 @@ export function NascimentosClient({
 
               <div className="space-y-1.5">
                 <label htmlFor="parto-data" className="eyebrow block">
-                  DATA COMPLETA DO PARTO *
+                  DATA DO NASCIMENTO *
                 </label>
                 <input
                   id="parto-data"
@@ -2059,7 +2054,7 @@ export function NascimentosClient({
           <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[540px] flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
               <div>
-                <p className="eyebrow">CADASTRO INICIAL LEGADO · SPEC-05</p>
+                <p className="eyebrow">CADASTRO INICIAL LEGADO</p>
                 <h2
                   id="modal-legado-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"

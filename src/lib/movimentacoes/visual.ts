@@ -1,7 +1,11 @@
 import type { Database, Tables } from '@/types/database.types'
 import {
+  calculateAgeInMonths,
+  formatAgeInMonths,
   formatAnimalCode,
+  formatBirthDayMonth,
   formatCategoriaLabel,
+  formatIsoDatePtBr,
   formatSexoLabel,
   stripAnimalCodePrefix,
 } from '@/lib/movimentacoes/validation'
@@ -115,6 +119,30 @@ export function formatCalvesSummaryLabel(count: number): string {
 }
 
 /**
+ * Texto compacto com data de nascimento e idade em meses da cria.
+ * Exemplos: "Nasc.: 15/04/2026 (8 meses)", "Nasc.: 15/04 (sem ano)" ou "Nasc.: não informada".
+ */
+export function formatCalfBirthWithAge(
+  cria: Pick<AnimalRow, 'dia_nascimento' | 'mes_nascimento'>,
+  birthIsoDate: string | null | undefined,
+  referenceIsoDate?: string
+): string {
+  if (birthIsoDate) {
+    const ageMonths = calculateAgeInMonths(birthIsoDate, referenceIsoDate)
+    if (ageMonths !== null) {
+      return `Nasc.: ${formatIsoDatePtBr(birthIsoDate)} (${formatAgeInMonths(ageMonths)})`
+    }
+    return `Nasc.: ${formatIsoDatePtBr(birthIsoDate)}`
+  }
+
+  if (cria.dia_nascimento != null && cria.mes_nascimento != null) {
+    return `Nasc.: ${formatBirthDayMonth(cria.dia_nascimento, cria.mes_nascimento)} (sem ano)`
+  }
+
+  return 'Nasc.: não informada'
+}
+
+/**
  * Gera UUID v4 para idempotência das movimentações.
  */
 export function generateTransferIdempotencyKey(): string {
@@ -142,7 +170,8 @@ export function buildPastureCardGroups(
   animals: AnimalRow[],
   racaMap: Map<string, RacaOption>,
   externalMotherNumberMap?: Map<string, number | null>,
-  externalMotherCodeMap?: Map<string, string | null>
+  externalMotherCodeMap?: Map<string, string | null>,
+  calfBirthDateMap?: Map<string, string>
 ): {
   groups: PastureCardGroup[]
   totalAnimals: number
@@ -236,6 +265,7 @@ export function buildPastureCardGroups(
     const rawCode = stripAnimalCodePrefix(animalCode)
     const racaNome = resolveRacaName(calf.raca_id)
     const sexoLabel = formatSexoLabel(calf.sexo)
+    const birthIso = calfBirthDateMap?.get(calf.id)
     const parts = [
       animalCode,
       rawCode,
@@ -245,6 +275,7 @@ export function buildPastureCardGroups(
       'bezerro ao pe',
       'cria ao pe',
       'cria',
+      birthIso ? formatIsoDatePtBr(birthIso) : '',
     ]
     if (motherNumber != null) {
       parts.push(`mae ${motherNumber}`, `matriz ${motherNumber}`, String(motherNumber))

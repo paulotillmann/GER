@@ -17,66 +17,91 @@ export type Database = {
       animais: {
         Row: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
         ComputedFields: never
         Insert: {
           ano_matriz?: number | null
+          ativo?: boolean
+          baixa_registrada_em?: string | null
+          baixa_registrada_por?: string | null
           categoria: string
           chave_idempotencia?: string | null
           codigo_identificacao: string
           created_at?: string
           created_by?: string | null
+          data_baixa?: string | null
           dia_nascimento?: number | null
           id?: string
           mae_id?: string | null
           mes_matriz?: number | null
           mes_nascimento?: number | null
           numero_matriz?: number | null
+          observacao_baixa?: string | null
           origem_cadastro?: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           ano_matriz?: number | null
+          ativo?: boolean
+          baixa_registrada_em?: string | null
+          baixa_registrada_por?: string | null
           categoria?: string
           chave_idempotencia?: string | null
           codigo_identificacao?: string
           created_at?: string
           created_by?: string | null
+          data_baixa?: string | null
           dia_nascimento?: number | null
           id?: string
           mae_id?: string | null
           mes_matriz?: number | null
           mes_nascimento?: number | null
           numero_matriz?: number | null
+          observacao_baixa?: string | null
           origem_cadastro?: string
           pasto_id?: string
           raca_id?: string
           sexo?: string
+          tipo_baixa?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "animais_baixa_registrada_por_fkey"
+            columns: ["baixa_registrada_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "animais_created_by_fkey"
             columns: ["created_by"]
@@ -894,21 +919,27 @@ export type Database = {
         }
         Returns: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -928,21 +959,27 @@ export type Database = {
         }
         Returns: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1033,21 +1070,27 @@ export type Database = {
         }
         Returns: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1071,21 +1114,27 @@ export type Database = {
         }
         Returns: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1107,21 +1156,27 @@ export type Database = {
         }
         Returns: {
           ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
           categoria: string
           chave_idempotencia: string | null
           codigo_identificacao: string
           created_at: string
           created_by: string | null
+          data_baixa: string | null
           dia_nascimento: number | null
           id: string
           mae_id: string | null
           mes_matriz: number | null
           mes_nascimento: number | null
           numero_matriz: number | null
+          observacao_baixa: string | null
           origem_cadastro: string
           pasto_id: string
           raca_id: string
           sexo: string
+          tipo_baixa: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1182,6 +1237,10 @@ export type Database = {
         Returns: Json
       }
       ger_excluir_perfil: { Args: { p_perfil_id: string }; Returns: undefined }
+      ger_limpar_tabelas_sistema: {
+        Args: { p_confirmacao: string; p_tabelas: string[] }
+        Returns: Json
+      }
       ger_listar_filtros_consultas: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1218,6 +1277,20 @@ export type Database = {
           total_crias_count: number
         }[]
       }
+      ger_listar_maes_seletor_solteiros: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          categoria: string
+          codigo_identificacao: string
+          com_bezerro_ao_pe: boolean
+          crias_ao_pe_count: number
+          id: string
+          numero_matriz: number
+          pasto_id: string
+          raca_id: string
+          total_crias_count: number
+        }[]
+      }
       ger_listar_operadores_seletor_movimentacoes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1233,6 +1306,22 @@ export type Database = {
         }[]
       }
       ger_listar_origens_nascimento_desmames: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cria_id: string
+          data_parto: string
+          parto_id: string
+        }[]
+      }
+      ger_listar_origens_nascimento_movimentacoes: {
+        Args: { p_pasto_id?: string }
+        Returns: {
+          cria_id: string
+          data_parto: string
+          parto_id: string
+        }[]
+      }
+      ger_listar_origens_nascimento_solteiros: {
         Args: Record<PropertyKey, never>
         Returns: {
           cria_id: string
@@ -1293,6 +1382,15 @@ export type Database = {
           nome: string
         }[]
       }
+      ger_listar_pastos_seletor_solteiros: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          fazenda: string
+          id: string
+          nome: string
+        }[]
+      }
       ger_listar_pastos_seletor_vacinacoes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1342,6 +1440,14 @@ export type Database = {
           nome: string
         }[]
       }
+      ger_listar_racas_seletor_solteiros: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          id: string
+          nome: string
+        }[]
+      }
       ger_listar_racas_seletor_vacinacoes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1349,6 +1455,10 @@ export type Database = {
           id: string
           nome: string
         }[]
+      }
+      ger_listar_resumo_limpeza_dados: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       ger_listar_status_ao_pe_matrizes: {
         Args: Record<PropertyKey, never>
@@ -1430,6 +1540,86 @@ export type Database = {
         }
         Returns: Json
       }
+      ger_registrar_baixa_matriz: {
+        Args: {
+          p_animal_id: string
+          p_data_baixa: string
+          p_observacao?: string
+          p_tipo_baixa: string
+        }
+        Returns: {
+          ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
+          categoria: string
+          chave_idempotencia: string | null
+          codigo_identificacao: string
+          created_at: string
+          created_by: string | null
+          data_baixa: string | null
+          dia_nascimento: number | null
+          id: string
+          mae_id: string | null
+          mes_matriz: number | null
+          mes_nascimento: number | null
+          numero_matriz: number | null
+          observacao_baixa: string | null
+          origem_cadastro: string
+          pasto_id: string
+          raca_id: string
+          sexo: string
+          tipo_baixa: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "animais"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ger_registrar_baixa_solteiro: {
+        Args: {
+          p_animal_id: string
+          p_data_baixa: string
+          p_observacao?: string
+          p_tipo_baixa: string
+        }
+        Returns: {
+          ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
+          categoria: string
+          chave_idempotencia: string | null
+          codigo_identificacao: string
+          created_at: string
+          created_by: string | null
+          data_baixa: string | null
+          dia_nascimento: number | null
+          id: string
+          mae_id: string | null
+          mes_matriz: number | null
+          mes_nascimento: number | null
+          numero_matriz: number | null
+          observacao_baixa: string | null
+          origem_cadastro: string
+          pasto_id: string
+          raca_id: string
+          sexo: string
+          tipo_baixa: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "animais"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       ger_registrar_desmame: {
         Args: {
           p_chave_idempotencia: string
@@ -1469,6 +1659,76 @@ export type Database = {
       ger_resumo_consultas_rebanho: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      ger_reverter_baixa_matriz: {
+        Args: { p_animal_id: string; p_observacao?: string }
+        Returns: {
+          ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
+          categoria: string
+          chave_idempotencia: string | null
+          codigo_identificacao: string
+          created_at: string
+          created_by: string | null
+          data_baixa: string | null
+          dia_nascimento: number | null
+          id: string
+          mae_id: string | null
+          mes_matriz: number | null
+          mes_nascimento: number | null
+          numero_matriz: number | null
+          observacao_baixa: string | null
+          origem_cadastro: string
+          pasto_id: string
+          raca_id: string
+          sexo: string
+          tipo_baixa: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "animais"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      ger_reverter_baixa_solteiro: {
+        Args: { p_animal_id: string; p_observacao?: string }
+        Returns: {
+          ano_matriz: number | null
+          ativo: boolean
+          baixa_registrada_em: string | null
+          baixa_registrada_por: string | null
+          categoria: string
+          chave_idempotencia: string | null
+          codigo_identificacao: string
+          created_at: string
+          created_by: string | null
+          data_baixa: string | null
+          dia_nascimento: number | null
+          id: string
+          mae_id: string | null
+          mes_matriz: number | null
+          mes_nascimento: number | null
+          numero_matriz: number | null
+          observacao_baixa: string | null
+          origem_cadastro: string
+          pasto_id: string
+          raca_id: string
+          sexo: string
+          tipo_baixa: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "animais"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       ger_salvar_pasto: {
         Args: { p_fazenda: string; p_id: string; p_nome: string }

@@ -55,6 +55,12 @@ export const IMPLEMENTED_SCREENS: readonly NavScreenItem[] = [
     somenteAdmin: false,
   },
   {
+    codigo: 'SOLTEIROS',
+    nome: 'Solteiros',
+    rota: '/solteiros',
+    somenteAdmin: false,
+  },
+  {
     codigo: 'MOVIMENTACOES',
     nome: 'Movimentações',
     rota: '/movimentacoes',
@@ -82,6 +88,12 @@ export const IMPLEMENTED_SCREENS: readonly NavScreenItem[] = [
     codigo: 'PERFIS',
     nome: 'Perfis',
     rota: '/perfis',
+    somenteAdmin: true,
+  },
+  {
+    codigo: 'LIMPEZA_DADOS',
+    nome: 'Limpeza de dados',
+    rota: '/configuracoes/limpeza-dados',
     somenteAdmin: true,
   },
 ] as const

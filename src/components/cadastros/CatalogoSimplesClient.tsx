@@ -57,7 +57,7 @@ const ENTITY_CONFIG = {
     table: 'racas' as const,
     saveRpc: 'ger_salvar_raca' as const,
     statusRpc: 'ger_alterar_status_raca' as const,
-    eyebrow: 'CADASTROS BÁSICOS · SPEC-02',
+    eyebrow: 'CADASTROS BÁSICOS',
     title: 'Cadastro de Raças',
     subtitle:
       'Mantenha o catálogo padronizado de raças bovinas para utilização nos registros e consultas do rebanho.',
@@ -78,7 +78,7 @@ const ENTITY_CONFIG = {
     table: 'vacinas' as const,
     saveRpc: 'ger_salvar_vacina' as const,
     statusRpc: 'ger_alterar_status_vacina' as const,
-    eyebrow: 'CADASTROS BÁSICOS · SPEC-02',
+    eyebrow: 'CADASTROS BÁSICOS',
     title: 'Cadastro de Vacinas',
     subtitle:
       'Gerencie o catálogo de vacinas sanitárias utilizado no controle e histórico de vacinação individual.',

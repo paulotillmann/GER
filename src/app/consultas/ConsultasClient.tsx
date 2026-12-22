@@ -396,7 +396,7 @@ export function ConsultasClient({
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1">
-            CONSULTAS &amp; RASTREABILIDADE CONSOLIDADA (SPEC-09)
+            CONSULTAS &amp; RASTREABILIDADE CONSOLIDADA
           </p>
           <h1 className="font-display text-[32px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Consultas e Rastreabilidade

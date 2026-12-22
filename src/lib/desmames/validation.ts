@@ -24,6 +24,113 @@ export {
   matchesAnimalCodeQuery,
 }
 
+function parseValidIsoDateParts(isoDate: string | null | undefined): {
+  year: number
+  month: number
+  day: number
+  iso: string
+} | null {
+  if (!isoDate) return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim())
+  if (!match) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+
+  const checkDate = new Date(Date.UTC(year, month - 1, day))
+  if (
+    checkDate.getUTCFullYear() !== year ||
+    checkDate.getUTCMonth() + 1 !== month ||
+    checkDate.getUTCDate() !== day
+  ) {
+    return null
+  }
+
+  return { year, month, day, iso: `${match[1]}-${match[2]}-${match[3]}` }
+}
+
+/**
+ * Calcula a idade em meses completos a partir de uma data de nascimento ISO (YYYY-MM-DD).
+ * Retorna null quando não há data completa válida ou quando a data é posterior à referência.
+ */
+export function calculateAgeInMonths(
+  birthIsoDate: string | null | undefined,
+  referenceIsoDate: string = getTodayIsoDate()
+): number | null {
+  const birth = parseValidIsoDateParts(birthIsoDate)
+  const reference = parseValidIsoDateParts(referenceIsoDate)
+  if (!birth || !reference) return null
+
+  if (reference.iso < birth.iso) {
+    return null
+  }
+
+  let months =
+    (reference.year - birth.year) * 12 + (reference.month - birth.month)
+  if (reference.day < birth.day) {
+    months -= 1
+  }
+
+  return Math.max(0, months)
+}
+
+export function formatAgeInMonths(months: number | null): string {
+  if (months === null) return '—'
+  return months === 1 ? '1 mês' : `${months} meses`
+}
+
+export function formatRacaOptionName(
+  raca: { nome: string; ativo: boolean } | undefined
+): string {
+  if (!raca) return 'Raça não localizada'
+  return raca.ativo ? raca.nome : `${raca.nome} (Inativa)`
+}
+
+export function formatPastoOptionLabel(
+  pasto: { nome: string; fazenda: string; ativo: boolean } | undefined
+): string {
+  if (!pasto) return 'Pasto não localizado'
+  return pasto.ativo
+    ? `${pasto.nome} · ${pasto.fazenda}`
+    : `${pasto.nome} · ${pasto.fazenda} (Inativo)`
+}
+
+export function formatMaeOptionLabel(
+  maeId: string | null,
+  mae:
+    | {
+        id: string
+        codigo_identificacao?: string | null
+        categoria: string
+        numero_matriz: number | null
+      }
+    | undefined
+): string {
+  if (!maeId) return 'Desconhecida (legado)'
+  if (!mae) return formatAnimalCode(maeId)
+  if (mae.categoria === 'MATRIZ' && mae.numero_matriz != null) {
+    return `Matriz nº ${mae.numero_matriz} · ${formatAnimalCode(mae)}`
+  }
+  return `Solteira ${formatAnimalCode(mae)}`
+}
+
+export function formatAnimalBirthSummary(
+  animal: { dia_nascimento: number | null; mes_nascimento: number | null },
+  origemParto?: { data_parto: string; parto_id: string } | null
+): string {
+  if (origemParto) {
+    return `${formatIsoDatePtBr(origemParto.data_parto)} (Parto ${formatShortEventId(origemParto.parto_id)})`
+  }
+  const parcial = formatBirthDayMonth(
+    animal.dia_nascimento,
+    animal.mes_nascimento
+  )
+  return parcial === 'Não informado'
+    ? 'Desconhecido (sem data inventada)'
+    : `${parcial} (sem ano — legado)`
+}
+
 export function validateDataDesmame(
   dateStr: string,
   birthIsoDate?: string | null

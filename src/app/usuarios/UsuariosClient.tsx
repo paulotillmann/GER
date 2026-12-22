@@ -529,7 +529,7 @@ export function UsuariosClient({
       {/* Banner da Tela (Tendra Desktop) */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">GOVERNANÇA · SPEC-01</p>
+          <p className="eyebrow mb-1">GOVERNANÇA DE ACESSOS</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Gestão de Usuários
           </h1>

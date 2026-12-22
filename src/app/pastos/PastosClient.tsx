@@ -334,7 +334,7 @@ export function PastosClient({ initialPastos }: PastosClientProps) {
       {/* Banner da Tela */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">CADASTROS BÁSICOS · SPEC-02</p>
+          <p className="eyebrow mb-1">CADASTROS BÁSICOS</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Cadastro de Pastos
           </h1>
@@ -743,7 +743,7 @@ export function PastosClient({ initialPastos }: PastosClientProps) {
           <div className="bento-card max-h-[calc(100vh-3rem)] w-full max-w-[480px] space-y-4 overflow-y-auto px-6 py-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="eyebrow">CADASTROS BÁSICOS · SPEC-02</p>
+                <p className="eyebrow">CADASTROS BÁSICOS</p>
                 <h2
                   id="modal-pasto-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"

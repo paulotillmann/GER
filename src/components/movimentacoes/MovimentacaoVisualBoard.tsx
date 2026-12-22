@@ -60,6 +60,7 @@ interface ColumnState {
   totalCount: number
   motherNumbers: Map<string, number | null>
   motherCodes: Map<string, string | null>
+  calfBirthDates: Map<string, string>
   loading: boolean
   progressLoaded: number
   progressTotal: number
@@ -74,6 +75,7 @@ function createInitialColumnState(pastoId: string): ColumnState {
     totalCount: 0,
     motherNumbers: new Map(),
     motherCodes: new Map(),
+    calfBirthDates: new Map(),
     loading: Boolean(pastoId),
     progressLoaded: 0,
     progressTotal: 0,
@@ -124,14 +126,7 @@ export function MovimentacaoVisualBoard({
   const [rightSearchInput, setRightSearchInput] = useState('')
   const [leftSearch, setLeftSearch] = useState('')
   const [rightSearch, setRightSearch] = useState('')
-
-  // Cartões expandidos (para consultar detalhes das crias ao pé)
-  const [leftExpandedIds, setLeftExpandedIds] = useState<Set<string>>(
-    () => new Set()
-  )
-  const [rightExpandedIds, setRightExpandedIds] = useState<Set<string>>(
-    () => new Set()
-  )
+  const todayIso = useMemo(() => getTodayIsoDate(), [])
 
   // Estado de Drag and Drop
   const [dragState, setDragState] = useState<{
@@ -216,6 +211,7 @@ export function MovimentacaoVisualBoard({
           totalCount: result.totalCount,
           motherNumbers: result.motherNumbers,
           motherCodes: result.motherCodes,
+          calfBirthDates: result.calfBirthDates,
           loading: false,
           progressLoaded: result.animals.length,
           progressTotal: result.totalCount,
@@ -256,6 +252,7 @@ export function MovimentacaoVisualBoard({
           totalCount: 0,
           motherNumbers: new Map(),
           motherCodes: new Map(),
+          calfBirthDates: new Map(),
           loading: false,
           progressLoaded: 0,
           progressTotal: 0,
@@ -307,12 +304,10 @@ export function MovimentacaoVisualBoard({
     if (side === 'left') {
       setLeftSearchInput('')
       setLeftSearch('')
-      setLeftExpandedIds(new Set())
       if (leftScrollRef.current) leftScrollRef.current.scrollTop = 0
     } else {
       setRightSearchInput('')
       setRightSearch('')
-      setRightExpandedIds(new Set())
       if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
     }
     void loadColumn(side, nextPastoId)
@@ -325,8 +320,6 @@ export function MovimentacaoVisualBoard({
     const prevRight = rightCol
     const prevLeftSearch = leftSearchInput
     const prevRightSearch = rightSearchInput
-    const prevLeftExpanded = leftExpandedIds
-    const prevRightExpanded = rightExpandedIds
 
     // Invalida requisições em voo antes da troca
     leftReqSeqRef.current++
@@ -338,8 +331,6 @@ export function MovimentacaoVisualBoard({
     setLeftSearch(prevRightSearch)
     setRightSearchInput(prevLeftSearch)
     setRightSearch(prevLeftSearch)
-    setLeftExpandedIds(prevRightExpanded)
-    setRightExpandedIds(prevLeftExpanded)
   }
 
   const leftPasture = leftCol.pastoId
@@ -372,9 +363,16 @@ export function MovimentacaoVisualBoard({
         leftCol.animals,
         racaMap,
         leftCol.motherNumbers,
-        leftCol.motherCodes
+        leftCol.motherCodes,
+        leftCol.calfBirthDates
       ),
-    [leftCol.animals, racaMap, leftCol.motherNumbers, leftCol.motherCodes]
+    [
+      leftCol.animals,
+      racaMap,
+      leftCol.motherNumbers,
+      leftCol.motherCodes,
+      leftCol.calfBirthDates,
+    ]
   )
 
   const rightGrouped = useMemo(
@@ -383,9 +381,16 @@ export function MovimentacaoVisualBoard({
         rightCol.animals,
         racaMap,
         rightCol.motherNumbers,
-        rightCol.motherCodes
+        rightCol.motherCodes,
+        rightCol.calfBirthDates
       ),
-    [rightCol.animals, racaMap, rightCol.motherNumbers, rightCol.motherCodes]
+    [
+      rightCol.animals,
+      racaMap,
+      rightCol.motherNumbers,
+      rightCol.motherCodes,
+      rightCol.calfBirthDates,
+    ]
   )
 
   const leftFiltered = useMemo(
@@ -396,51 +401,6 @@ export function MovimentacaoVisualBoard({
   const rightFiltered = useMemo(
     () => filterPastureCardGroups(rightGrouped.groups, rightSearch),
     [rightGrouped.groups, rightSearch]
-  )
-
-  // Auto-expande temporariamente matrizes cuja cria foi encontrada na pesquisa ativa
-  const effectiveLeftExpandedIds = useMemo(() => {
-    if (!leftSearch.trim()) return leftExpandedIds
-    const merged = new Set(leftExpandedIds)
-    for (const item of leftFiltered.items) {
-      if (item.matchedCalfIds.length > 0) merged.add(item.group.id)
-    }
-    return merged
-  }, [leftExpandedIds, leftFiltered.items, leftSearch])
-
-  const effectiveRightExpandedIds = useMemo(() => {
-    if (!rightSearch.trim()) return rightExpandedIds
-    const merged = new Set(rightExpandedIds)
-    for (const item of rightFiltered.items) {
-      if (item.matchedCalfIds.length > 0) merged.add(item.group.id)
-    }
-    return merged
-  }, [rightExpandedIds, rightFiltered.items, rightSearch])
-
-  const handleToggleExpand = useCallback(
-    (side: ColumnSide, animalId: string) => {
-      const setter = side === 'left' ? setLeftExpandedIds : setRightExpandedIds
-      setter((prev) => {
-        const next = new Set(prev)
-        if (next.has(animalId)) {
-          next.delete(animalId)
-        } else {
-          next.add(animalId)
-        }
-        return next
-      })
-    },
-    []
-  )
-
-  const handleToggleLeftExpand = useCallback(
-    (animalId: string) => handleToggleExpand('left', animalId),
-    [handleToggleExpand]
-  )
-
-  const handleToggleRightExpand = useCallback(
-    (animalId: string) => handleToggleExpand('right', animalId),
-    [handleToggleExpand]
   )
 
   const handleBlockedCalfAttempt = useCallback(
@@ -806,12 +766,6 @@ export function MovimentacaoVisualBoard({
     const activeSearch = isLeft ? leftSearch : rightSearch
     const grouped = isLeft ? leftGrouped : rightGrouped
     const filtered = isLeft ? leftFiltered : rightFiltered
-    const expandedIds = isLeft
-      ? effectiveLeftExpandedIds
-      : effectiveRightExpandedIds
-    const onToggleExpand = isLeft
-      ? handleToggleLeftExpand
-      : handleToggleRightExpand
     const canTransferOut = isLeft
       ? canTransferLeftToRight
       : canTransferRightToLeft
@@ -1090,12 +1044,12 @@ export function MovimentacaoVisualBoard({
                 items={filtered.items}
                 side={side}
                 racaMap={racaMap}
-                expandedIds={expandedIds}
+                calfBirthDates={col.calfBirthDates}
+                todayIso={todayIso}
                 draggingAnimalId={
                   dragState?.sourceSide === side ? dragState.group.id : null
                 }
                 canTransfer={canTransferOut}
-                onToggleExpand={onToggleExpand}
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
                 onQuickTransfer={openConfirmationForTransfer}
@@ -1233,7 +1187,7 @@ export function MovimentacaoVisualBoard({
           acompanham a mãe atomicamente. Os contadores incluem todos os animais.
         </span>
         <span className="font-mono-meta text-[11px] text-[var(--ink-muted)]">
-          Arraste ou use <strong className="text-[var(--ink-primary)]">→ / ←</strong> no cartão · Clique na badge de crias para expandir
+          Arraste ou use <strong className="text-[var(--ink-primary)]">→ / ←</strong> no cartão
         </span>
       </div>
 

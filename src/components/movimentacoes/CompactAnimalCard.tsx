@@ -4,12 +4,11 @@ import { memo } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronDown,
-  ChevronRight,
   GripVertical,
   Lock,
 } from 'lucide-react'
 import {
+  formatCalfBirthWithAge,
   formatCalvesSummaryLabel,
   type ColumnSide,
   type PastureCardGroup,
@@ -20,16 +19,13 @@ import {
   formatSexoLabel,
 } from '@/lib/movimentacoes/validation'
 
-export const COMPACT_CARD_BASE_HEIGHT = 48
+export const COMPACT_CARD_BASE_HEIGHT = 50
 export const COMPACT_CARD_GAP = 6
-export const CALF_ROW_HEIGHT = 28
-export const CALF_PANEL_CHROME_HEIGHT = 26
+export const CALF_ROW_HEIGHT = 30
+export const CALF_PANEL_CHROME_HEIGHT = 32
 
-export function estimateCardHeight(
-  group: PastureCardGroup,
-  isExpanded: boolean
-): number {
-  if (!isExpanded || group.crias.length === 0) {
+export function estimateCardHeight(group: PastureCardGroup): number {
+  if (group.crias.length === 0) {
     return COMPACT_CARD_BASE_HEIGHT
   }
   return (
@@ -43,12 +39,12 @@ interface CompactAnimalCardProps {
   group: PastureCardGroup
   side: ColumnSide
   racaMap: Map<string, RacaOption>
-  isExpanded: boolean
+  calfBirthDates: Map<string, string>
+  todayIso: string
   isDragging: boolean
   canTransfer: boolean
   matchedCalfIds: string[]
   matchedByCalf: boolean
-  onToggleExpand: (animalId: string) => void
   onDragStart: (
     e: React.DragEvent<HTMLDivElement>,
     group: PastureCardGroup,
@@ -66,12 +62,12 @@ export const CompactAnimalCard = memo(function CompactAnimalCard({
   group,
   side,
   racaMap,
-  isExpanded,
+  calfBirthDates,
+  todayIso,
   isDragging,
   canTransfer,
   matchedCalfIds,
   matchedByCalf,
-  onToggleExpand,
   onDragStart,
   onDragEnd,
   onQuickTransfer,
@@ -199,24 +195,9 @@ export const CompactAnimalCard = memo(function CompactAnimalCard({
                 <span className="text-[var(--ink-secondary)]">Fêmea</span>
                 <span className="text-[var(--ink-muted)]">·</span>
                 {hasCalves ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onToggleExpand(animal.id)
-                    }}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    aria-expanded={isExpanded}
-                    aria-label={`${formatCalvesSummaryLabel(crias.length)} vinculada(s) à matriz ${group.operationalId}. Clique para ${isExpanded ? 'ocultar' : 'expandir'} detalhes.`}
-                    className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-[var(--tile-peach)] px-1.5 py-[1px] text-[10.5px] font-bold text-[var(--accent-hover)] transition hover:bg-[var(--accent-soft)]"
-                  >
-                    {isExpanded ? (
-                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    <span>{formatCalvesSummaryLabel(crias.length)}</span>
-                  </button>
+                  <span className="inline-flex items-center rounded-full bg-[var(--tile-peach)] px-1.5 py-[1px] text-[10.5px] font-bold text-[var(--accent-hover)]">
+                    {formatCalvesSummaryLabel(crias.length)}
+                  </span>
                 ) : (
                   <span className="text-[var(--ink-muted)]">Sem cria</span>
                 )}
@@ -291,8 +272,8 @@ export const CompactAnimalCard = memo(function CompactAnimalCard({
         )}
       </div>
 
-      {/* Expansão discreta das crias ao pé vinculadas à matriz */}
-      {hasCalves && isExpanded && (
+      {/* Quadro das crias ao pé acompanhantes (sempre visível quando houver cria) */}
+      {hasCalves && (
         <div
           className="border-t border-[rgba(30,74,61,0.1)] bg-[var(--tile-sand)] px-2.5 py-1.5"
           onMouseDown={(e) => e.stopPropagation()}
@@ -305,6 +286,11 @@ export const CompactAnimalCard = memo(function CompactAnimalCard({
               const criaRaca = racaMap.get(cria.raca_id)?.nome ?? '—'
               const isMatched = matchedCalfSet?.has(cria.id) ?? false
               const criaCode = formatAnimalCode(cria)
+              const birthAndAge = formatCalfBirthWithAge(
+                cria,
+                calfBirthDates.get(cria.id),
+                todayIso
+              )
               return (
                 <li
                   key={cria.id}
@@ -322,16 +308,20 @@ export const CompactAnimalCard = memo(function CompactAnimalCard({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="font-mono-meta font-bold text-[var(--ink-primary)]">
+                    <span className="font-mono-meta shrink-0 font-bold text-[var(--ink-primary)]">
                       {criaCode}
                     </span>
-                    <span className="text-[var(--ink-muted)]">·</span>
-                    <span className="text-[var(--ink-secondary)]">
+                    <span className="shrink-0 text-[var(--ink-muted)]">·</span>
+                    <span className="shrink-0 text-[var(--ink-secondary)]">
                       {formatSexoLabel(cria.sexo)}
                     </span>
-                    <span className="text-[var(--ink-muted)]">·</span>
+                    <span className="shrink-0 text-[var(--ink-muted)]">·</span>
                     <span className="truncate text-[var(--ink-secondary)]">
                       {criaRaca}
+                    </span>
+                    <span className="shrink-0 text-[var(--ink-muted)]">·</span>
+                    <span className="font-mono-meta shrink-0 text-[10.5px] font-medium text-[var(--ink-secondary)]">
+                      {birthAndAge}
                     </span>
                   </div>
 

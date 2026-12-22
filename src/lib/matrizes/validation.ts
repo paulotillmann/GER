@@ -151,6 +151,108 @@ export function formatMesAnoMatriz(
   return `${String(mes).padStart(2, '0')}/${ano}`
 }
 
+export type TipoBaixaMatriz = 'ABATE' | 'MORTE' | 'DESCARTE'
+export type TipoBaixaSolteiro = 'ABATE' | 'MORTE' | 'DESCARTE' | 'VENDA'
+
+export const TIPO_BAIXA_OPTIONS: Array<{
+  value: TipoBaixaMatriz
+  label: string
+  description: string
+}> = [
+  {
+    value: 'ABATE',
+    label: 'Abate',
+    description: 'Saída destinada a frigorífico ou abate na propriedade.',
+  },
+  {
+    value: 'MORTE',
+    label: 'Morte',
+    description: 'Óbito natural, doença ou acidente.',
+  },
+  {
+    value: 'DESCARTE',
+    label: 'Descarte',
+    description: 'Descarte produtivo, sanitário ou venda para descarte.',
+  },
+]
+
+export const TIPO_BAIXA_SOLTEIRO_OPTIONS: Array<{
+  value: TipoBaixaSolteiro
+  label: string
+  description: string
+}> = [
+  ...TIPO_BAIXA_OPTIONS,
+  {
+    value: 'VENDA',
+    label: 'Venda',
+    description: 'Saída por venda comercial do animal solteiro.',
+  },
+]
+
+export function formatTipoBaixaLabel(tipo: string | null | undefined): string {
+  if (tipo === 'ABATE') return 'Abate'
+  if (tipo === 'MORTE') return 'Morte'
+  if (tipo === 'DESCARTE') return 'Descarte'
+  if (tipo === 'VENDA') return 'Venda'
+  return 'Baixada'
+}
+
+export function getTodayIsoLocal(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function formatDateIsoPtBr(iso: string | null | undefined): string {
+  if (!iso) return 'Não informada'
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
+  if (!match) return iso
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+export function validateBaixaMatriz(
+  tipo: string,
+  dataIso: string
+): { error: string | null } {
+  if (tipo !== 'ABATE' && tipo !== 'MORTE' && tipo !== 'DESCARTE') {
+    return { error: 'Selecione o tipo de baixa (Abate, Morte ou Descarte).' }
+  }
+  const trimmedDate = dataIso.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+    return { error: 'Informe uma data válida para a ocorrência.' }
+  }
+  if (trimmedDate > getTodayIsoLocal()) {
+    return { error: 'A data da ocorrência não pode ser futura.' }
+  }
+  return { error: null }
+}
+
+export function validateBaixaSolteiro(
+  tipo: string,
+  dataIso: string
+): { error: string | null } {
+  if (
+    tipo !== 'ABATE' &&
+    tipo !== 'MORTE' &&
+    tipo !== 'DESCARTE' &&
+    tipo !== 'VENDA'
+  ) {
+    return {
+      error: 'Selecione o tipo de baixa (Abate, Morte, Descarte ou Venda).',
+    }
+  }
+  const trimmedDate = dataIso.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+    return { error: 'Informe uma data válida para a ocorrência.' }
+  }
+  if (trimmedDate > getTodayIsoLocal()) {
+    return { error: 'A data da ocorrência não pode ser futura.' }
+  }
+  return { error: null }
+}
+
 export function mapMatrizError(
   error: { message?: string; code?: string } | null | undefined,
   fallback: string

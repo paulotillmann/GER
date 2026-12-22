@@ -445,6 +445,7 @@ export function MovimentacoesClient({
         supabase
           .from('animais')
           .select('*')
+          .eq('ativo', true)
           .order('numero_matriz', { ascending: true, nullsFirst: false })
           .order('created_at', { ascending: false }),
         supabase.rpc('ger_listar_pastos_seletor_movimentacoes'),
@@ -647,7 +648,7 @@ export function MovimentacoesClient({
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
           <p className="eyebrow mb-0.5">
-            MOVIMENTAÇÃO ENTRE PASTOS · HISTÓRICO RASTREÁVEL (SPEC-07)
+            MOVIMENTAÇÃO ENTRE PASTOS · HISTÓRICO RASTREÁVEL
           </p>
           <h1 className="font-display text-[28px] leading-[1.1] font-extrabold text-[var(--ink-primary)] xl:text-[32px]">
             Movimentação entre Pastos
@@ -1359,7 +1360,7 @@ export function MovimentacoesClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">LOCALIZAÇÃO E HISTÓRICO · SPEC-07</p>
+                <p className="eyebrow">LOCALIZAÇÃO E HISTÓRICO</p>
                 <h2
                   id="drawer-animal-mov-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1563,7 +1564,7 @@ export function MovimentacoesClient({
                 <>
                   <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
                     <div>
-                      <p className="eyebrow">OPERAÇÃO DE TRANSFERÊNCIA · SPEC-07</p>
+                      <p className="eyebrow">OPERAÇÃO DE TRANSFERÊNCIA</p>
                       <h2
                         id="drawer-operacao-mov-titulo"
                         className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1722,7 +1723,7 @@ export function MovimentacoesClient({
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
               <div>
                 <p className="eyebrow">
-                  TRANSFERÊNCIA INDIVIDUAL ENTRE PASTOS · SPEC-07
+                  TRANSFERÊNCIA INDIVIDUAL ENTRE PASTOS
                 </p>
                 <h2
                   id="modal-mov-titulo"
@@ -1873,8 +1874,8 @@ export function MovimentacoesClient({
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-                  Conforme regra da SPEC-07, transferências são registradas na
-                  data atual sem reescrita silenciosa do histórico anterior.
+                  Transferências são registradas na data atual sem reescrita
+                  silenciosa do histórico anterior.
                 </p>
               </div>
 

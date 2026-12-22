@@ -17,10 +17,10 @@ interface VirtualizedAnimalListProps {
   items: FilteredPastureCardGroup[]
   side: ColumnSide
   racaMap: Map<string, RacaOption>
-  expandedIds: Set<string>
+  calfBirthDates: Map<string, string>
+  todayIso: string
   draggingAnimalId: string | null
   canTransfer: boolean
-  onToggleExpand: (animalId: string) => void
   onDragStart: (
     e: React.DragEvent<HTMLDivElement>,
     group: PastureCardGroup,
@@ -47,10 +47,10 @@ export function VirtualizedAnimalList({
   items,
   side,
   racaMap,
-  expandedIds,
+  calfBirthDates,
+  todayIso,
   draggingAnimalId,
   canTransfer,
-  onToggleExpand,
   onDragStart,
   onDragEnd,
   onQuickTransfer,
@@ -113,7 +113,7 @@ export function VirtualizedAnimalList({
 
     for (let i = 0; i < count; i++) {
       const entry = items[i]
-      const h = estimateCardHeight(entry.group, expandedIds.has(entry.group.id))
+      const h = estimateCardHeight(entry.group)
       offsets[i] = cursor
       heights[i] = h
       cursor += h + COMPACT_CARD_GAP
@@ -124,7 +124,7 @@ export function VirtualizedAnimalList({
       heights,
       totalHeight: count > 0 ? Math.max(0, cursor - COMPACT_CARD_GAP) : 0,
     }
-  }, [items, expandedIds])
+  }, [items])
 
   const findStartIndex = useCallback(
     (targetY: number): number => {
@@ -190,7 +190,6 @@ export function VirtualizedAnimalList({
       {visibleIndices.map((idx) => {
         const entry = items[idx]
         const top = layout.offsets[idx]
-        const isExpanded = expandedIds.has(entry.group.id)
         const isDragging = draggingAnimalId === entry.group.id
 
         return (
@@ -208,12 +207,12 @@ export function VirtualizedAnimalList({
               group={entry.group}
               side={side}
               racaMap={racaMap}
-              isExpanded={isExpanded}
+              calfBirthDates={calfBirthDates}
+              todayIso={todayIso}
               isDragging={isDragging}
               canTransfer={canTransfer}
               matchedCalfIds={entry.matchedCalfIds}
               matchedByCalf={entry.matchedByCalf}
-              onToggleExpand={onToggleExpand}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               onQuickTransfer={onQuickTransfer}

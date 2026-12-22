@@ -77,7 +77,7 @@ export function ConfirmTransferModal({
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-2.5">
           <div>
-            <p className="eyebrow">CONFIRMAÇÃO DE MOVIMENTAÇÃO · SPEC-07</p>
+            <p className="eyebrow">CONFIRMAÇÃO DE MOVIMENTAÇÃO</p>
             <h2
               id="modal-visual-confirm-titulo"
               className="font-display mt-0.5 text-lg font-extrabold text-[var(--ink-primary)]"
@@ -233,7 +233,7 @@ export function ConfirmTransferModal({
                   DATA DA MOVIMENTAÇÃO
                 </span>
                 <span className="text-[11px] text-[var(--ink-muted)]">
-                  Regra SPEC-07: registro na data atual (sem alteração retroativa)
+                  Registro na data atual (sem alteração retroativa)
                 </span>
               </div>
             </div>

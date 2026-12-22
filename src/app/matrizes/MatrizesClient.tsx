@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -18,24 +19,31 @@ import {
   Hash,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings,
+  UserMinus,
   X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
   MONTH_OPTIONS,
+  TIPO_BAIXA_OPTIONS,
+  type TipoBaixaMatriz,
   formatAnimalCode,
   formatBirthDayMonth,
+  formatDateIsoPtBr,
   formatDateTimePtBr,
   formatMesAnoMatriz,
   formatOrigemLabel,
+  formatTipoBaixaLabel,
+  getTodayIsoLocal,
   mapMatrizError,
   matchesAnimalCodeQuery,
+  validateBaixaMatriz,
   validateBirthDayMonth,
   validateContadorMatriz,
-  validateMesAnoMatriz,
   validateNumeroMatriz,
 } from '@/lib/matrizes/validation'
 
@@ -59,6 +67,7 @@ interface MatrizesClientProps {
 }
 
 type OrigemFilter = 'TODAS' | 'LEGADO' | 'NASCIMENTO'
+type SituacaoFilter = 'ATIVAS' | 'BAIXADAS' | 'TODAS'
 type SortField = 'numero_matriz' | 'raca' | 'pasto' | 'created_at'
 type SortDirection = 'asc' | 'desc'
 
@@ -66,6 +75,8 @@ type ModalState =
   | { kind: 'criar' }
   | { kind: 'editar'; matriz: MatrizRow }
   | { kind: 'contador' }
+  | { kind: 'baixa'; matriz: MatrizRow }
+  | { kind: 'reverter_baixa'; matriz: MatrizRow }
   | null
 
 const PAGE_SIZE = 10
@@ -88,6 +99,7 @@ export function MatrizesClient({
   const [statusAoPeList, setStatusAoPeList] =
     useState<StatusAoPeRow[]>(initialStatusAoPe)
 
+  const [situacaoFilter, setSituacaoFilter] = useState<SituacaoFilter>('ATIVAS')
   const [origemFilter, setOrigemFilter] = useState<OrigemFilter>('TODAS')
   const [racaFilter, setRacaFilter] = useState<string>('TODAS')
   const [pastoFilter, setPastoFilter] = useState<string>('TODOS')
@@ -105,10 +117,11 @@ export function MatrizesClient({
   const [formPastoId, setFormPastoId] = useState('')
   const [formDiaNasc, setFormDiaNasc] = useState('')
   const [formMesNasc, setFormMesNasc] = useState('')
-  const [formMesMatriz, setFormMesMatriz] = useState('')
-  const [formAnoMatriz, setFormAnoMatriz] = useState('')
   const [formMaeId, setFormMaeId] = useState('')
   const [formContador, setFormContador] = useState('')
+  const [formTipoBaixa, setFormTipoBaixa] = useState<TipoBaixaMatriz>('ABATE')
+  const [formDataBaixa, setFormDataBaixa] = useState('')
+  const [formObsBaixa, setFormObsBaixa] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -145,8 +158,18 @@ export function MatrizesClient({
 
   const metrics = useMemo(() => {
     const total = matrizes.length
-    const legado = matrizes.filter((m) => m.origem_cadastro === 'LEGADO').length
-    const nascimento = matrizes.filter(
+    const ativas = matrizes.filter((m) => m.ativo).length
+    const baixadas = total - ativas
+    const baseOrigem =
+      situacaoFilter === 'ATIVAS'
+        ? matrizes.filter((m) => m.ativo)
+        : situacaoFilter === 'BAIXADAS'
+          ? matrizes.filter((m) => !m.ativo)
+          : matrizes
+    const legado = baseOrigem.filter(
+      (m) => m.origem_cadastro === 'LEGADO'
+    ).length
+    const nascimento = baseOrigem.filter(
       (m) => m.origem_cadastro === 'NASCIMENTO'
     ).length
     let maiorNumero = 0
@@ -160,6 +183,9 @@ export function MatrizesClient({
     const proximoSequencial = ultimoContador + 1
     return {
       total,
+      ativas,
+      baixadas,
+      origemCount: baseOrigem.length,
       legado,
       nascimento,
       maiorNumero,
@@ -167,12 +193,12 @@ export function MatrizesClient({
       pisoContador,
       proximoSequencial,
     }
-  }, [matrizes, contador])
+  }, [matrizes, contador, situacaoFilter])
 
   const motherOptions = useMemo(() => {
-    return [...matrizes].sort(
-      (a, b) => (a.numero_matriz ?? 0) - (b.numero_matriz ?? 0)
-    )
+    return matrizes
+      .filter((m) => m.ativo)
+      .sort((a, b) => (a.numero_matriz ?? 0) - (b.numero_matriz ?? 0))
   }, [matrizes])
 
   function getRacaName(racaId: string): string {
@@ -202,6 +228,12 @@ export function MatrizesClient({
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase()
     const filtered = matrizes.filter((m) => {
+      if (situacaoFilter === 'ATIVAS' && !m.ativo) {
+        return false
+      }
+      if (situacaoFilter === 'BAIXADAS' && m.ativo) {
+        return false
+      }
       if (origemFilter !== 'TODAS' && m.origem_cadastro !== origemFilter) {
         return false
       }
@@ -255,6 +287,7 @@ export function MatrizesClient({
     })
   }, [
     matrizes,
+    situacaoFilter,
     origemFilter,
     racaFilter,
     pastoFilter,
@@ -369,8 +402,6 @@ export function MatrizesClient({
     setFormPastoId(activePastos[0]?.id ?? '')
     setFormDiaNasc('')
     setFormMesNasc('')
-    setFormMesMatriz('')
-    setFormAnoMatriz('')
     setFormMaeId('')
     setModalError(null)
     setModal({ kind: 'criar' })
@@ -392,6 +423,20 @@ export function MatrizesClient({
     setFormContador(String(metrics.ultimoContador))
     setModalError(null)
     setModal({ kind: 'contador' })
+  }
+
+  function openBaixaModal(matriz: MatrizRow) {
+    setFormTipoBaixa('ABATE')
+    setFormDataBaixa(getTodayIsoLocal())
+    setFormObsBaixa('')
+    setModalError(null)
+    setModal({ kind: 'baixa', matriz })
+  }
+
+  function openReverterBaixaModal(matriz: MatrizRow) {
+    setFormObsBaixa('')
+    setModalError(null)
+    setModal({ kind: 'reverter_baixa', matriz })
   }
 
   function closeModal() {
@@ -461,6 +506,76 @@ export function MatrizesClient({
         return
       }
 
+      if (modal.kind === 'baixa') {
+        const check = validateBaixaMatriz(formTipoBaixa, formDataBaixa)
+        if (check.error) {
+          setModalError(check.error)
+          return
+        }
+
+        const { error } = await supabase.rpc('ger_registrar_baixa_matriz', {
+          p_animal_id: modal.matriz.id,
+          p_tipo_baixa: formTipoBaixa,
+          p_data_baixa: formDataBaixa,
+          p_observacao: formObsBaixa.trim() || undefined,
+        })
+
+        if (error) {
+          if (error.code === '42501') {
+            router.push('/acesso-negado')
+            router.refresh()
+            return
+          }
+          setModalError(
+            mapMatrizError(
+              error,
+              'Não foi possível registrar a baixa da matriz.'
+            )
+          )
+          return
+        }
+
+        const targetNum =
+          modal.matriz.numero_matriz ?? formatAnimalCode(modal.matriz)
+        await reloadAll()
+        setModal(null)
+        setFeedback(
+          `Baixa por ${formatTipoBaixaLabel(formTipoBaixa).toLowerCase()} registrada para a Matriz nº ${targetNum}. O histórico foi preservado e pode ser consultado no filtro "Baixadas".`
+        )
+        return
+      }
+
+      if (modal.kind === 'reverter_baixa') {
+        const { error } = await supabase.rpc('ger_reverter_baixa_matriz', {
+          p_animal_id: modal.matriz.id,
+          p_observacao: formObsBaixa.trim() || undefined,
+        })
+
+        if (error) {
+          if (error.code === '42501') {
+            router.push('/acesso-negado')
+            router.refresh()
+            return
+          }
+          setModalError(
+            mapMatrizError(
+              error,
+              'Não foi possível reverter a baixa da matriz.'
+            )
+          )
+          return
+        }
+
+        const targetNum =
+          modal.matriz.numero_matriz ?? formatAnimalCode(modal.matriz)
+        await reloadAll()
+        setModal(null)
+        setFeedback(
+          `Baixa revertida com sucesso. A Matriz nº ${targetNum} voltou para a listagem de ativas.`
+        )
+        return
+      }
+
       const birthValidation = validateBirthDayMonth(formDiaNasc, formMesNasc)
       if (birthValidation.error) {
         setModalError(birthValidation.error)
@@ -484,15 +599,6 @@ export function MatrizesClient({
           return
         }
 
-        const matrizDateValidation = validateMesAnoMatriz(
-          formMesMatriz,
-          formAnoMatriz
-        )
-        if (matrizDateValidation.error) {
-          setModalError(matrizDateValidation.error)
-          return
-        }
-
         const elevouContador = numValidation.numero > metrics.ultimoContador
 
         const { data, error } = await supabase.rpc(
@@ -505,10 +611,8 @@ export function MatrizesClient({
               birthValidation.dia ?? (null as unknown as number),
             p_mes_nascimento:
               birthValidation.mes ?? (null as unknown as number),
-            p_mes_matriz:
-              matrizDateValidation.mes ?? (null as unknown as number),
-            p_ano_matriz:
-              matrizDateValidation.ano ?? (null as unknown as number),
+            p_mes_matriz: null as unknown as number,
+            p_ano_matriz: null as unknown as number,
             p_mae_id: formMaeId || (null as unknown as string),
           }
         )
@@ -583,7 +687,7 @@ export function MatrizesClient({
       {/* Banner da Tela */}
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1">NUMERAÇÃO E REBANHO · SPEC-04</p>
+          <p className="eyebrow mb-1">NUMERAÇÃO E REBANHO</p>
           <h1 className="font-display text-[34px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Matrizes e Numeração
           </h1>
@@ -636,17 +740,19 @@ export function MatrizesClient({
           style={{ background: 'var(--tile-mint)' }}
         >
           <div className="flex items-center justify-between">
-            <span className="eyebrow">MATRIZES CADASTRADAS</span>
+            <span className="eyebrow">MATRIZES ATIVAS</span>
             <Award
               className="h-4 w-4"
               style={{ color: 'var(--status-success)' }}
             />
           </div>
           <div className="font-num text-[30px] text-[var(--ink-primary)]">
-            {metrics.total}
+            {metrics.ativas}
           </div>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Fêmeas com número próprio único
+            {metrics.baixadas > 0
+              ? `${metrics.baixadas} baixada(s) no histórico`
+              : 'Fêmeas com número próprio único'}
           </span>
         </article>
 
@@ -681,7 +787,7 @@ export function MatrizesClient({
             {metrics.proximoSequencial}
           </div>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Alocação automática no 1º parto (SPEC-05)
+            Alocação automática no 1º parto
           </span>
         </article>
 
@@ -748,10 +854,36 @@ export function MatrizesClient({
       {/* Card Bento Principal */}
       <section className="bento-card space-y-3 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(
               [
+                ['ATIVAS', `Ativas (${metrics.ativas})`],
+                ['BAIXADAS', `Baixadas (${metrics.baixadas})`],
                 ['TODAS', `Todas (${metrics.total})`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={situacaoFilter === value}
+                onClick={() => {
+                  setSituacaoFilter(value)
+                  resetPage()
+                }}
+                className="chip-btn cursor-pointer px-3.5 py-1.5 whitespace-nowrap"
+              >
+                {label}
+              </button>
+            ))}
+
+            <span
+              className="mx-1 hidden h-5 w-px bg-[var(--border-subtle)] sm:inline-block"
+              aria-hidden="true"
+            />
+
+            {(
+              [
+                ['TODAS', `Todas origens (${metrics.origemCount})`],
                 ['LEGADO', `Cadastro inicial (${metrics.legado})`],
                 ['NASCIMENTO', `Promoção / Parto (${metrics.nascimento})`],
               ] as const
@@ -833,7 +965,7 @@ export function MatrizesClient({
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               Cadastre as matrizes existentes informando número próprio
               positivo, raça e pasto atual. Fêmeas solteiras são promovidas
-              automaticamente apenas no registro do primeiro parto (SPEC-05).
+              automaticamente apenas no registro do primeiro parto.
             </p>
             <button
               type="button"
@@ -919,6 +1051,18 @@ export function MatrizesClient({
                       </td>
                       <td className="py-3.5 pr-4 whitespace-nowrap">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {!matriz.ativo && (
+                            <span
+                              className="status-pill"
+                              style={{
+                                background: 'var(--status-danger-soft)',
+                                color: 'var(--status-danger)',
+                              }}
+                            >
+                              {formatTipoBaixaLabel(matriz.tipo_baixa)} ·{' '}
+                              {formatDateIsoPtBr(matriz.data_baixa)}
+                            </span>
+                          )}
                           <span
                             className="status-pill"
                             style={{
@@ -978,6 +1122,26 @@ export function MatrizesClient({
                             <Edit3 className="h-3.5 w-3.5" />
                             <span>Editar dados</span>
                           </button>
+
+                          {matriz.ativo ? (
+                            <button
+                              type="button"
+                              onClick={() => openBaixaModal(matriz)}
+                              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(184,66,51,0.28)] bg-[var(--status-danger-soft)] px-3 text-xs font-semibold text-[var(--status-danger)] transition hover:bg-[rgba(184,66,51,0.16)]"
+                            >
+                              <UserMinus className="h-3.5 w-3.5" />
+                              <span>Baixa</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openReverterBaixaModal(matriz)}
+                              className="btn-outline inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-xs"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>Reverter baixa</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1033,7 +1197,7 @@ export function MatrizesClient({
           <aside className="flex h-full w-full max-w-[520px] flex-col border-l border-[rgba(30,74,61,0.12)] bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-5">
               <div>
-                <p className="eyebrow">FICHA DA MATRIZ · SPEC-04</p>
+                <p className="eyebrow">FICHA DA MATRIZ</p>
                 <h2
                   id="ficha-matriz-titulo"
                   className="font-display mt-0.5 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1041,7 +1205,18 @@ export function MatrizesClient({
                   Matriz nº {selectedMatriz.numero_matriz} (
                   {formatAnimalCode(selectedMatriz)})
                 </h2>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {!selectedMatriz.ativo && (
+                    <span
+                      className="status-pill"
+                      style={{
+                        background: 'var(--status-danger-soft)',
+                        color: 'var(--status-danger)',
+                      }}
+                    >
+                      Baixada · {formatTipoBaixaLabel(selectedMatriz.tipo_baixa)}
+                    </span>
+                  )}
                   <span
                     className="status-pill"
                     style={{
@@ -1169,12 +1344,33 @@ export function MatrizesClient({
                 </p>
               </div>
 
+              {!selectedMatriz.ativo && (
+                <div className="rounded-[16px] border border-[rgba(184,66,51,0.28)] bg-[var(--status-danger-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--status-danger)]">
+                  <p className="font-bold">
+                    Baixa registrada:{' '}
+                    {formatTipoBaixaLabel(selectedMatriz.tipo_baixa)} em{' '}
+                    {formatDateIsoPtBr(selectedMatriz.data_baixa)}
+                  </p>
+                  {selectedMatriz.observacao_baixa && (
+                    <p className="mt-1 text-[var(--ink-primary)]">
+                      <strong>Observação:</strong>{' '}
+                      {selectedMatriz.observacao_baixa}
+                    </p>
+                  )}
+                  {selectedMatriz.baixa_registrada_em && (
+                    <p className="font-mono-meta mt-1 text-[11px] opacity-80">
+                      Lançado em{' '}
+                      {formatDateTimePtBr(selectedMatriz.baixa_registrada_em)}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="rounded-[16px] border border-[rgba(30,74,61,0.12)] bg-[var(--tile-butter)] px-4 py-3 text-xs leading-relaxed text-[var(--ink-primary)]">
                 <strong>Governança de numeração e domínio:</strong> O número
                 próprio da matriz é único e protegido contra alteração direta.
                 Nenhuma fêmea é promovida manualmente ou por prenhez; a promoção
-                automática ocorre exclusivamente no registro do primeiro parto
-                (SPEC-05).
+                automática ocorre exclusivamente no registro do primeiro parto.
               </div>
 
               <div className="font-mono-meta grid grid-cols-2 gap-3 text-[11px] text-[var(--ink-muted)]">
@@ -1195,6 +1391,25 @@ export function MatrizesClient({
               >
                 Fechar
               </button>
+              {selectedMatriz.ativo ? (
+                <button
+                  type="button"
+                  onClick={() => openBaixaModal(selectedMatriz)}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[rgba(184,66,51,0.28)] bg-[var(--status-danger-soft)] px-4 text-sm font-semibold text-[var(--status-danger)] transition hover:bg-[rgba(184,66,51,0.16)]"
+                >
+                  <UserMinus className="h-4 w-4" />
+                  <span>Reportar baixa</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openReverterBaixaModal(selectedMatriz)}
+                  className="btn-outline inline-flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Reverter baixa</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openEditModal(selectedMatriz)}
@@ -1209,7 +1424,7 @@ export function MatrizesClient({
       )}
 
       {/* Modal Brasa — Cadastrar Matriz Existente ou Editar Dados Básicos */}
-      {modal && modal.kind !== 'contador' && (
+      {modal && (modal.kind === 'criar' || modal.kind === 'editar') && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1219,7 +1434,7 @@ export function MatrizesClient({
           <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[560px] flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
               <div>
-                <p className="eyebrow">MATRIZES E NUMERAÇÃO · SPEC-04</p>
+                <p className="eyebrow">MATRIZES E NUMERAÇÃO</p>
                 <h2
                   id="modal-matriz-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1411,80 +1626,33 @@ export function MatrizesClient({
               </div>
 
               {modal.kind === 'criar' && (
-                <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="matriz-mes-promo"
-                        className="eyebrow block"
-                      >
-                        MÊS QUE VIROU MATRIZ (OPCIONAL)
-                      </label>
-                      <select
-                        id="matriz-mes-promo"
-                        value={formMesMatriz}
-                        onChange={(e) => setFormMesMatriz(e.target.value)}
-                        disabled={submitting}
-                        className="input-well text-sm"
-                      >
-                        <option value="">Desconhecido (legado)</option>
-                        {MONTH_OPTIONS.map((m) => (
-                          <option key={m.value} value={String(m.value)}>
-                            {m.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="matriz-ano-promo"
-                        className="eyebrow block"
-                      >
-                        ANO QUE VIROU MATRIZ (OPCIONAL)
-                      </label>
-                      <input
-                        id="matriz-ano-promo"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={4}
-                        value={formAnoMatriz}
-                        onChange={(e) => setFormAnoMatriz(e.target.value)}
-                        disabled={submitting}
-                        placeholder="Ex.: 2024"
-                        className="input-well"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="matriz-mae" className="eyebrow block">
-                      MÃE DA MATRIZ (OPCIONAL)
-                    </label>
-                    <select
-                      id="matriz-mae"
-                      value={formMaeId}
-                      onChange={(e) => setFormMaeId(e.target.value)}
-                      disabled={submitting}
-                      className="input-well text-sm"
-                    >
-                      <option value="">
-                        Desconhecida / não informada (dado legado)
+                <div className="space-y-1.5">
+                  <label htmlFor="matriz-mae" className="eyebrow block">
+                    MÃE DA MATRIZ (OPCIONAL)
+                  </label>
+                  <select
+                    id="matriz-mae"
+                    value={formMaeId}
+                    onChange={(e) => setFormMaeId(e.target.value)}
+                    disabled={submitting}
+                    className="input-well text-sm"
+                  >
+                    <option value="">
+                      Desconhecida / não informada (dado legado)
+                    </option>
+                    {motherOptions.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        Matriz nº {m.numero_matriz} (
+                        {formatAnimalCode(m)}) ·{' '}
+                        {getRacaName(m.raca_id)}
                       </option>
-                      {motherOptions.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          Matriz nº {m.numero_matriz} (
-                          {formatAnimalCode(m)}) ·{' '}
-                          {getRacaName(m.raca_id)}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-[var(--ink-secondary)]">
-                      Não exige reconstruir partos anteriores; deixe em branco
-                      datas legadas desconhecidas.
-                    </p>
-                  </div>
-                </>
+                    ))}
+                  </select>
+                  <p className="text-xs text-[var(--ink-secondary)]">
+                    Não exige reconstruir partos anteriores; deixe em branco
+                    datas legadas desconhecidas.
+                  </p>
+                </div>
               )}
             </div>
 
@@ -1514,6 +1682,271 @@ export function MatrizesClient({
         </div>
       )}
 
+      {/* Modal Brasa — Reportar Baixa de Matriz (Abate, Morte, Descarte) */}
+      {modal && modal.kind === 'baixa' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-baixa-titulo"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(22,55,45,0.45)] p-4"
+        >
+          <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[520px] flex-col overflow-hidden">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
+              <div>
+                <p className="eyebrow">BAIXA DE MATRIZ</p>
+                <h2
+                  id="modal-baixa-titulo"
+                  className="font-display text-xl font-extrabold text-[var(--ink-primary)]"
+                >
+                  Reportar baixa · Matriz nº {modal.matriz.numero_matriz}
+                </h2>
+                <p className="font-mono-meta mt-0.5 text-xs text-[var(--ink-muted)]">
+                  ID {formatAnimalCode(modal.matriz)} ·{' '}
+                  {getRacaName(modal.matriz.raca_id)} ·{' '}
+                  {getPastoLabel(modal.matriz.pasto_id)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={submitting}
+                className="rbtn h-9 w-9 cursor-pointer"
+                aria-label="Fechar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto px-7 py-5">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-[14px] border border-[rgba(184,66,51,0.28)] bg-[var(--status-danger-soft)] p-3.5 text-sm font-medium text-[var(--status-danger)]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
+              {statusAoPeMap.get(modal.matriz.id)?.com_bezerro_ao_pe && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-[14px] border border-[rgba(240,122,46,0.32)] bg-[var(--tile-butter)] p-3.5 text-xs leading-relaxed text-[var(--ink-primary)]"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    style={{ color: 'var(--accent-hover)' }}
+                  />
+                  <div>
+                    <p className="font-bold">
+                      Atenção: esta matriz possui{' '}
+                      {statusAoPeMap.get(modal.matriz.id)?.crias_ao_pe_count}{' '}
+                      bezerro(s) ao pé.
+                    </p>
+                    <p className="mt-0.5 text-[var(--ink-secondary)]">
+                      Você pode reportar a baixa mesmo assim. Os bezerros
+                      continuarão vinculados à mãe para desmame posterior na
+                      tela de Desmames.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <span className="eyebrow block">TIPO DA OCORRÊNCIA *</span>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {TIPO_BAIXA_OPTIONS.map((opt) => {
+                    const selected = formTipoBaixa === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={submitting}
+                        onClick={() => setFormTipoBaixa(opt.value)}
+                        className={`flex cursor-pointer flex-col items-start rounded-[14px] border px-3.5 py-3 text-left transition ${
+                          selected
+                            ? 'border-[var(--status-danger)] bg-[var(--status-danger-soft)] text-[var(--status-danger)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]'
+                        }`}
+                      >
+                        <span className="text-sm font-bold">{opt.label}</span>
+                        <span className="mt-0.5 text-[11px] leading-snug opacity-80">
+                          {opt.description}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="baixa-data" className="eyebrow block">
+                  DATA DA OCORRÊNCIA *
+                </label>
+                <input
+                  id="baixa-data"
+                  type="date"
+                  max={getTodayIsoLocal()}
+                  value={formDataBaixa}
+                  onChange={(e) => setFormDataBaixa(e.target.value)}
+                  disabled={submitting}
+                  className="input-well"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="baixa-obs" className="eyebrow block">
+                  OBSERVAÇÃO / MOTIVO (OPCIONAL)
+                </label>
+                <textarea
+                  id="baixa-obs"
+                  rows={3}
+                  maxLength={500}
+                  value={formObsBaixa}
+                  onChange={(e) => setFormObsBaixa(e.target.value)}
+                  disabled={submitting}
+                  placeholder="Ex.: frigorífico, causa suspeita da morte, motivo do descarte..."
+                  className="input-well resize-none py-2.5 text-sm"
+                />
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                O registro histórico é preservado integralmente. A matriz sairá
+                das listas operacionais ativas e poderá ser visualizada no
+                filtro <strong>Baixadas</strong> ou reativada se necessário.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-7 py-4">
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={submitting}
+                className="btn-outline h-10 cursor-pointer px-4 text-sm"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmModal}
+                disabled={submitting}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--status-danger)] px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                <UserMinus className="h-4 w-4" />
+                <span>
+                  {submitting
+                    ? 'Registrando...'
+                    : `Confirmar ${formatTipoBaixaLabel(formTipoBaixa).toLowerCase()}`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Brasa — Reverter Baixa de Matriz */}
+      {modal && modal.kind === 'reverter_baixa' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-reverter-baixa-titulo"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(22,55,45,0.45)] p-4"
+        >
+          <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[480px] flex-col overflow-hidden">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
+              <div>
+                <p className="eyebrow">REVERSÃO DE BAIXA</p>
+                <h2
+                  id="modal-reverter-baixa-titulo"
+                  className="font-display text-xl font-extrabold text-[var(--ink-primary)]"
+                >
+                  Reverter baixa · Matriz nº {modal.matriz.numero_matriz}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={submitting}
+                className="rbtn h-9 w-9 cursor-pointer"
+                aria-label="Fechar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto px-7 py-5">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-[14px] border border-[rgba(184,66,51,0.28)] bg-[var(--status-danger-soft)] p-3.5 text-sm font-medium text-[var(--status-danger)]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
+              <div className="rounded-[14px] border border-[rgba(30,74,61,0.1)] bg-[var(--tile-sand)] p-3.5 text-xs text-[var(--ink-primary)]">
+                <p className="font-semibold">
+                  Baixa atual:{' '}
+                  {formatTipoBaixaLabel(modal.matriz.tipo_baixa)} em{' '}
+                  {formatDateIsoPtBr(modal.matriz.data_baixa)}
+                </p>
+                {modal.matriz.observacao_baixa && (
+                  <p className="mt-1 text-[var(--ink-secondary)]">
+                    Observação original: {modal.matriz.observacao_baixa}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="reverter-baixa-obs" className="eyebrow block">
+                  MOTIVO DA REVERSÃO (OPCIONAL)
+                </label>
+                <textarea
+                  id="reverter-baixa-obs"
+                  rows={3}
+                  maxLength={500}
+                  value={formObsBaixa}
+                  onChange={(e) => setFormObsBaixa(e.target.value)}
+                  disabled={submitting}
+                  placeholder="Ex.: lançamento realizado na matriz errada..."
+                  className="input-well resize-none py-2.5 text-sm"
+                />
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                A matriz voltará a aparecer na listagem de ativas e nas telas
+                operacionais. A reversão ficará registrada no histórico de
+                auditoria.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-7 py-4">
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={submitting}
+                className="btn-outline h-10 cursor-pointer px-4 text-sm"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmModal}
+                disabled={submitting}
+                className="btn-pine inline-flex h-10 cursor-pointer items-center gap-2 px-5 text-sm"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>
+                  {submitting ? 'Revertendo...' : 'Confirmar reversão'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Brasa — Configurar Contador Global (Admin Only) */}
       {modal && modal.kind === 'contador' && isAdmin && (
         <div
@@ -1525,7 +1958,7 @@ export function MatrizesClient({
           <div className="bento-card flex max-h-[calc(100vh-2rem)] w-full max-w-[480px] flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-7 pt-6 pb-4">
               <div>
-                <p className="eyebrow">CONFIGURAÇÃO ADMINISTRATIVA · SPEC-04</p>
+                <p className="eyebrow">CONFIGURAÇÃO ADMINISTRATIVA</p>
                 <h2
                   id="modal-contador-titulo"
                   className="font-display text-xl font-extrabold text-[var(--ink-primary)]"

@@ -24,6 +24,7 @@ export default async function MovimentacoesPage() {
     supabase
       .from('animais')
       .select('*')
+      .eq('ativo', true)
       .order('numero_matriz', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: false }),
     supabase.rpc('ger_listar_pastos_seletor_movimentacoes'),

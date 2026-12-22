@@ -16,12 +16,17 @@ import {
   Edit3,
   Eye,
   History,
+  Layers,
   RefreshCw,
   Search,
   ShieldPlus,
   Syringe,
   X,
 } from 'lucide-react'
+import {
+  VacinarLotePastoModal,
+  type VacinarLoteSummary,
+} from '@/components/vacinacoes/VacinarLotePastoModal'
 import { createClient } from '@/lib/supabase/client'
 import type { Database, Tables } from '@/types/database.types'
 import {
@@ -75,6 +80,7 @@ type SortDirection = 'asc' | 'desc'
 type ModalState =
   | { kind: 'registrar'; preselectedAnimalId?: string }
   | { kind: 'corrigir'; aplicacao: AplicacaoRow }
+  | { kind: 'lote' }
   | null
 
 type DrawerState = { kind: 'animal'; animalId: string } | null
@@ -489,6 +495,7 @@ export function VacinacoesClient({
         supabase
           .from('animais')
           .select('*')
+          .eq('ativo', true)
           .order('numero_matriz', { ascending: true, nullsFirst: false })
           .order('created_at', { ascending: false }),
         supabase.rpc('ger_listar_vacinas_seletor_vacinacoes'),
@@ -767,7 +774,7 @@ export function VacinacoesClient({
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1">
-            HISTÓRICO DE VACINAÇÃO · CONTROLE SANITÁRIO INDIVIDUAL (SPEC-08)
+            HISTÓRICO DE VACINAÇÃO · CONTROLE SANITÁRIO INDIVIDUAL
           </p>
           <h1 className="font-display text-[32px] leading-[1.1] font-extrabold text-[var(--ink-primary)]">
             Histórico de Vacinação
@@ -791,6 +798,27 @@ export function VacinacoesClient({
               aria-hidden="true"
             />
             <span>Atualizar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setModalError(null)
+              setFeedback(null)
+              setModal({ kind: 'lote' })
+            }}
+            disabled={animais.length === 0 || activeVacinas.length === 0}
+            className="btn-pine inline-flex h-10 cursor-pointer items-center gap-2 px-4 text-xs"
+            title={
+              animais.length === 0
+                ? 'Não há animais ativos para vacinação em lote'
+                : activeVacinas.length === 0
+                  ? 'Cadastre ou ative ao menos uma vacina em Vacinas antes de registrar aplicações'
+                  : 'Vacinar todos os animais ativos de um pasto selecionado'
+            }
+          >
+            <Layers className="h-4 w-4" aria-hidden="true" />
+            <span>Vacinar lote por pasto</span>
           </button>
 
           <button
@@ -1443,7 +1471,7 @@ export function VacinacoesClient({
           <div className="flex h-full w-full max-w-[560px] flex-col bg-[var(--surface-canvas)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white px-6 py-5">
               <div>
-                <p className="eyebrow">FICHA SANITÁRIA INDIVIDUAL · SPEC-08</p>
+                <p className="eyebrow">FICHA SANITÁRIA INDIVIDUAL</p>
                 <h2
                   id="drawer-vacinacao-title"
                   className="font-display mt-1 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -1679,7 +1707,7 @@ export function VacinacoesClient({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="eyebrow">CONTROLE SANITÁRIO · SPEC-08</p>
+                <p className="eyebrow">CONTROLE SANITÁRIO</p>
                 <h2
                   id="modal-registrar-vacina-title"
                   className="font-display mt-1 text-xl font-extrabold text-[var(--ink-primary)]"
@@ -2077,6 +2105,41 @@ export function VacinacoesClient({
             </div>
           </form>
         </div>
+      )}
+      {/* Modal — Vacinação em Lote por Pasto */}
+      {modal?.kind === 'lote' && (
+        <VacinarLotePastoModal
+          animais={animais}
+          aplicacoes={aplicacoes}
+          vacinas={vacinas}
+          pastos={pastos}
+          racas={racas}
+          origens={origens}
+          todayIso={todayIso}
+          initialPastoId={pastoFilter !== 'TODOS' ? pastoFilter : undefined}
+          onClose={(didRegisterAny) => {
+            setModal(null)
+            if (didRegisterAny) {
+              void reloadData()
+            }
+          }}
+          onCompleted={async (summary: VacinarLoteSummary) => {
+            setModal(null)
+            await reloadData()
+            setPage(1)
+            setFeedback(
+              `Vacinação em lote concluída: ${summary.successCount} aplicação(ões) de "${summary.vacinaNome}" registrada(s) no pasto ${summary.pastoLabel} em ${formatIsoDatePtBr(summary.dataIso)}${
+                summary.skippedCount > 0
+                  ? ` (${summary.skippedCount} animal(is) pulado(s)).`
+                  : '.'
+              }`
+            )
+          }}
+          onAccessDenied={() => {
+            router.push('/acesso-negado')
+            router.refresh()
+          }}
+        />
       )}
     </div>
   )
